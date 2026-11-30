@@ -25,6 +25,7 @@ function LicenseExpiry({ me, value, refresh }) {
   const [month, setMonth] = useState(m0 ? String(m0) : '');
   const [year, setYear] = useState(y0 ? String(y0) : '');
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(!value);
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 11 }, (_, i) => thisYear + i);
   if (y0 && !years.includes(y0)) years.unshift(y0);
@@ -36,6 +37,7 @@ function LicenseExpiry({ me, value, refresh }) {
     setSaving(false);
     if (error) { toast.error('Couldn’t save the expiration date', errText(error)); return; }
     await refresh();
+    setEditing(false);
     toast('Expiration date saved', 'We’ll email you a reminder two months before it expires.');
   };
   const remind = value ? new Date(y0, m0 - 1 - 2, 1) : null;
@@ -43,15 +45,25 @@ function LicenseExpiry({ me, value, refresh }) {
   return (
     <div className="lic-exp" style={{ marginTop: 16 }}>
       <p style={{ fontSize: 14, fontWeight: 650, marginBottom: 8 }}>License expiration</p>
+      {value && !editing ? (
+        <div className="flex flex-wrap" style={{ gap: 10, alignItems: 'center' }}>
+          <Badge tone={expired ? 'danger' : 'ok'} icon={expired ? 'alert' : 'checkCircle'}>{expired ? 'Expired' : 'Expires'} {MONTHS[m0 - 1]} {y0}</Badge>
+          <Btn variant="ghost" size="sm" icon="edit" onClick={() => setEditing(true)}>Edit</Btn>
+        </div>
+      ) : (
       <div className="flex flex-wrap" style={{ gap: 10, alignItems: 'flex-end' }}>
         <Field label="Month">{(id) => <select id={id} className="psel" value={month} onChange={(e) => setMonth(e.target.value)}><option value="">Month</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>}</Field>
         <Field label="Year">{(id) => <select id={id} className="psel" value={year} onChange={(e) => setYear(e.target.value)}><option value="">Year</option>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}</Field>
-        <div className="pfield"><Btn variant="success" icon="check" loading={saving} disabled={!changed} onClick={save}>{value ? 'Update' : 'Save'}</Btn></div>
+        <div className="pfield flex" style={{ gap: 8 }}>
+          <Btn variant="success" icon="check" loading={saving} disabled={!picked || (value && !changed)} onClick={save}>Save</Btn>
+          {value && <Btn variant="ghost" onClick={() => { setMonth(String(m0)); setYear(String(y0)); setEditing(false); }}>Cancel</Btn>}
+        </div>
       </div>
+      )}
       <p className="small muted" style={{ marginTop: 6 }}>
         {!value ? 'We’ll email you a reminder two months before your license expires, so you can renew it and upload the new copy here.'
           : expired ? `Your license expired in ${MONTHS[m0 - 1]} ${y0}. Please renew it, upload the new copy and update the date.`
-            : `Expires ${MONTHS[m0 - 1]} ${y0}. We’ll email you a renewal reminder in ${MONTHS[remind.getMonth()]} ${remind.getFullYear()}.`}
+            : `We’ll email you a renewal reminder in ${MONTHS[remind.getMonth()]} ${remind.getFullYear()}. Renewed early? Click Edit to update the date anytime.`}
       </p>
     </div>
   );
