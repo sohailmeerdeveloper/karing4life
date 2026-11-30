@@ -921,18 +921,10 @@ p { margin: 0; }
    Responsive
    ========================================================================== */
 @media (max-width: 1180px) {
-  .brand-sub { display: none; }
-}
-/* 7 top links (Kommunity Korner added): tighten the bar as the window narrows */
-@media (max-width: 1520px) {
   .nav-link { padding: 0 10px; font-size: 14px; }
   .nav { margin-left: 0; gap: 0; }
+  .brand-sub { display: none; }
   .mainbar .container { gap: var(--s4); }
-}
-@media (max-width: 1260px) {
-  .nav-link { padding: 0 6px; font-size: 13px; }
-  .header-actions .signin-link svg { display: none; }
-  .mainbar .container { gap: var(--s3); }
 }
 @media (max-width: 1024px) {
   :root { --gutter: 24px; }
