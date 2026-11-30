@@ -4,7 +4,7 @@ import { Icon, LogoImg } from './bits.jsx';
 import { useFocusTrap, useScrolled } from '../lib/hooks.js';
 import { useAuth } from '../lib/auth.jsx';
 
-const NAV_OF = { how: 'how', requests: 'caregivers', families: 'families', caregivers: 'caregivers', membership: 'caregivers', agencies: 'agencies', about: 'about', contact: 'contact' };
+const NAV_OF = { how: 'how', requests: 'caregivers', families: 'families', caregivers: 'caregivers', membership: 'caregivers', agencies: 'agencies', about: 'about', contact: 'contact', kommunity: 'kommunity' };
 
 const MENUS = [
   { key: 'families', label: 'Families', id: 'dd-fam', links: [
@@ -72,7 +72,7 @@ export function Header({ onOpenMenu, menuOpen }) {
   }, []);
   const nav = NAV_OF[page];
   const { user } = useAuth() || {};
-  const simple = [['how', 'How it works'], ['about', 'About'], ['contact', 'Contact']];
+  const simple = [['kommunity', 'Kommunity Korner'], ['how', 'How it works'], ['about', 'About'], ['contact', 'Contact']];
   return (
     <header className={'site-header' + (scrolled ? ' scrolled' : '')} id="siteHeader">
       <div className="utility">
@@ -119,10 +119,10 @@ export function Header({ onOpenMenu, menuOpen }) {
 }
 
 const MM = [
-  ['heart', 'Families', [['/families', 'For families'], ['/join?role=family', 'Post a care request']]],
+  ['heart', 'Families', [['/families', 'For families'], ['/join?role=family', 'Post a care request'], ['/kommunity', 'Kommunity Korner']]],
   ['steth', 'Caregivers & nurses', [['/caregivers', 'For caregivers'], ['/requests', 'Browse care requests'], ['/membership', 'Membership & regions']]],
   ['building', 'Agencies & facilities', [['/agencies', 'For agencies'], ['/join?role=agency', 'Create an agency profile']]],
-  ['info', 'Karing4Life', [['/how', 'How it works'], ['/pricing', 'Pricing'], ['/kommunity', 'Kommunity Korner'], ['/faq', 'FAQ'], ['/about', 'About'], ['/contact', 'Contact']]],
+  ['info', 'Karing4Life', [['/how', 'How it works'], ['/pricing', 'Pricing'], ['/faq', 'FAQ'], ['/about', 'About'], ['/contact', 'Contact']]],
 ];
 
 export function MobileMenu({ open, onClose }) {

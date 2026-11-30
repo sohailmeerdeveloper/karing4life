@@ -93,7 +93,7 @@ function Bell() {
     </div>
   );
 }
-export const ICON_OF = { message: 'msg', post: 'list', verification: 'shieldCheck', billing: 'receipt', welcome: 'sparkle', report: 'flag', trial: 'hourglass' };
+export const ICON_OF = { message: 'msg', post: 'list', verification: 'shieldCheck', billing: 'receipt', welcome: 'sparkle', report: 'flag', trial: 'hourglass', license: 'fileCheck' };
 
 function Me() {
   const { profile, user, signOut } = useAuth();

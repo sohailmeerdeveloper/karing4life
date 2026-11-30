@@ -19,7 +19,7 @@ export default function VerifyQueue() {
     const ids = [...new Set(docs.map((d) => d.user_id))];
     const [ps, cgs, ags] = ids.length ? await Promise.all([
       q(supabase.from('profiles').select('id,full_name,avatar_url,roles,town').in('id', ids)),
-      q(supabase.from('caregiver_profiles').select('user_id,credential,license_number').in('user_id', ids)),
+      q(supabase.from('caregiver_profiles').select('user_id,credential,license_number,license_expires').in('user_id', ids)),
       q(supabase.from('agency_profiles').select('user_id,business_name,ein,website').in('user_id', ids)),
     ]) : [[], [], []];
     const by = Object.fromEntries(ps.map((p) => [p.id, { p, docs: [] }]));
@@ -58,9 +58,10 @@ export default function VerifyQueue() {
                 <Btn size="sm" variant="success" icon="check" loading={busy === m.p.id + 'verified'} onClick={() => decide(m, 'verified')}>Approve</Btn>
               </div>}
             </div>
-            {(m.cg?.license_number || m.ag) && (
+            {(m.cg?.license_number || m.cg?.license_expires || m.ag) && (
               <div className="tags" style={{ marginBottom: 12 }}>
                 {m.cg?.license_number && <span className="tag-s">License #{m.cg.license_number}</span>}
+                {m.cg?.license_expires && <span className="tag-s">Expires {new Date(m.cg.license_expires + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>}
                 {m.ag?.ein && <span className="tag-s">EIN {m.ag.ein}</span>}
                 {m.ag?.website && <a className="tag-s" href={m.ag.website} target="_blank" rel="noreferrer noopener">{m.ag.website}</a>}
               </div>
