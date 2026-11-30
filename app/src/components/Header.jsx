@@ -72,7 +72,7 @@ export function Header({ onOpenMenu, menuOpen }) {
   }, []);
   const nav = NAV_OF[page];
   const { user } = useAuth() || {};
-  const simple = [['kommunity', 'Kommunity Korner'], ['how', 'How it works'], ['about', 'About'], ['contact', 'Contact']];
+  const simple = [['kommunity', 'Kommunity Korner'], ['about', 'About'], ['contact', 'Contact']];
   return (
     <header className={'site-header' + (scrolled ? ' scrolled' : '')} id="siteHeader">
       <div className="utility">
