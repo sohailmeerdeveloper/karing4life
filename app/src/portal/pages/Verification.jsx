@@ -9,12 +9,52 @@ import { LICENSED } from '../caregiver.jsx';
 
 export const DOC_LABEL = { gov_id: 'Government-issued ID', library_card: 'Library card', license: 'Professional license', reference: 'Reference', business: 'Business document (EIN letter)' };
 const DOC_ICON = { gov_id: 'id', library_card: 'id', license: 'fileCheck', reference: 'users', business: 'building' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const STATUS = { approved: ['Approved', 'ok', 'checkCircle'], pending: ['In review', 'warn', 'hourglass'], rejected: ['Needs another look', 'danger', 'alert'] };
 
 export async function signedUrl(path) {
   const { data, error } = await supabase.storage.from('verification').createSignedUrl(path, 120);
   if (error) throw error;
   return data.signedUrl;
+}
+
+// Month + Year the license expires. Saved as the 1st of that month; a daily job emails
+// a renewal reminder two months before (api/license-reminders.js).
+function LicenseExpiry({ me, value, refresh }) {
+  const [y0, m0] = value ? value.split('-').map(Number) : [];
+  const [month, setMonth] = useState(m0 ? String(m0) : '');
+  const [year, setYear] = useState(y0 ? String(y0) : '');
+  const [saving, setSaving] = useState(false);
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: 11 }, (_, i) => thisYear + i);
+  if (y0 && !years.includes(y0)) years.unshift(y0);
+  const picked = month && year ? `${year}-${String(month).padStart(2, '0')}-01` : '';
+  const changed = picked && picked !== value;
+  const save = async () => {
+    setSaving(true);
+    const { error } = await supabase.from('caregiver_profiles').update({ license_expires: picked }).eq('user_id', me);
+    setSaving(false);
+    if (error) { toast.error('Couldn’t save the expiration date', errText(error)); return; }
+    await refresh();
+    toast('Expiration date saved', 'We’ll email you a reminder two months before it expires.');
+  };
+  const remind = value ? new Date(y0, m0 - 1 - 2, 1) : null;
+  const expired = value && new Date(y0, m0, 1) <= new Date();
+  return (
+    <div className="lic-exp" style={{ marginTop: 16 }}>
+      <p style={{ fontSize: 14, fontWeight: 650, marginBottom: 8 }}>License expiration</p>
+      <div className="flex flex-wrap" style={{ gap: 10, alignItems: 'flex-end' }}>
+        <Field label="Month">{(id) => <select id={id} className="psel" value={month} onChange={(e) => setMonth(e.target.value)}><option value="">Month</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>}</Field>
+        <Field label="Year">{(id) => <select id={id} className="psel" value={year} onChange={(e) => setYear(e.target.value)}><option value="">Year</option>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}</Field>
+        <div className="pfield"><Btn variant="success" icon="check" loading={saving} disabled={!changed} onClick={save}>{value ? 'Update' : 'Save'}</Btn></div>
+      </div>
+      <p className="small muted" style={{ marginTop: 6 }}>
+        {!value ? 'We’ll email you a reminder two months before your license expires, so you can renew it and upload the new copy here.'
+          : expired ? `Your license expired in ${MONTHS[m0 - 1]} ${y0}. Please renew it, upload the new copy and update the date.`
+            : `Expires ${MONTHS[m0 - 1]} ${y0}. We’ll email you a renewal reminder in ${MONTHS[remind.getMonth()]} ${remind.getFullYear()}.`}
+      </p>
+    </div>
+  );
 }
 
 export default function Verification() {
@@ -96,6 +136,7 @@ export default function Verification() {
               {type === 'reference'
                 ? <Btn variant="soft" icon="plus" onClick={() => setRef({})}>Add a reference</Btn>
                 : <FileDrop accept="image/png,image/jpeg,image/webp,application/pdf" busy={busy === type} onFile={(f) => upload(type, f)} label={done ? 'Upload another' : 'Drop a file here or click to upload'} />}
+              {type === 'license' && <LicenseExpiry key={rp.license_expires || 'none'} me={me} value={rp.license_expires || ''} refresh={refresh} />}
               {type === 'gov_id' && role !== 'agency' && !done && (
                 <div style={{ marginTop: 10 }}><label className="pb pb-link pb-sm" style={{ cursor: 'pointer' }}>Upload a library card instead<input type="file" hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload('library_card', f); }} /></label></div>
               )}

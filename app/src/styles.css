@@ -223,7 +223,7 @@ p { margin: 0; }
 
 .nav { display: flex; align-items: center; gap: var(--s1); margin-left: var(--s4); }
 .nav-item { position: relative; }
-.nav-link { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 var(--s3); border: 0; background: none; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.nav-link { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 var(--s3); border: 0; background: none; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; color: var(--ink); cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .nav-link .i { width: 16px; height: 16px; color: var(--olive); transition: transform var(--dur) var(--ease); }
 .nav-link:hover, .nav-item.open > .nav-link { background: var(--olive-100); color: var(--ink); }
 .nav-item.open > .nav-link .i { transform: rotate(180deg); }
@@ -921,10 +921,18 @@ p { margin: 0; }
    Responsive
    ========================================================================== */
 @media (max-width: 1180px) {
+  .brand-sub { display: none; }
+}
+/* 7 top links (Kommunity Korner added): tighten the bar as the window narrows */
+@media (max-width: 1520px) {
   .nav-link { padding: 0 10px; font-size: 14px; }
   .nav { margin-left: 0; gap: 0; }
-  .brand-sub { display: none; }
   .mainbar .container { gap: var(--s4); }
+}
+@media (max-width: 1260px) {
+  .nav-link { padding: 0 6px; font-size: 13px; }
+  .header-actions .signin-link svg { display: none; }
+  .mainbar .container { gap: var(--s3); }
 }
 @media (max-width: 1024px) {
   :root { --gutter: 24px; }
