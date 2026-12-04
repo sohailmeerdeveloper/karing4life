@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.karing4life.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://www.karing4life.com/families</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/caregivers</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/agencies</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/how</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/requests</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/membership</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/pricing</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/kommunity</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/about</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/faq</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/contact</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/join</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/signin</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/privacy</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.karing4life.com/refunds</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.karing4life.com/</loc><lastmod>2026-12-04</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://www.karing4life.com/families</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.karing4life.com/caregivers</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.karing4life.com/agencies</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.karing4life.com/requests</loc><lastmod>2026-12-04</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.karing4life.com/how</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.karing4life.com/pricing</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.karing4life.com/membership</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.karing4life.com/kommunity</loc><lastmod>2026-12-04</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.karing4life.com/join</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.karing4life.com/about</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.karing4life.com/faq</loc><lastmod>2026-12-04</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.karing4life.com/contact</loc><lastmod>2026-12-04</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://www.karing4life.com/terms</loc><lastmod>2026-12-04</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://www.karing4life.com/privacy</loc><lastmod>2026-12-04</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://www.karing4life.com/refunds</loc><lastmod>2026-12-04</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>

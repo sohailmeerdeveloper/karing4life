@@ -65,6 +65,15 @@
       ]
     },
     {
+      "source": "/(portal|portal/.*|reset-password|signin|api/.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
