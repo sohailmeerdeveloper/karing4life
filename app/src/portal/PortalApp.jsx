@@ -52,19 +52,7 @@ const shared = (
   </>
 );
 
-const ROUTES = {
-  caregiver: (<>
-    <Route index element={<P.CgHome />} />
-    <Route path="onboarding" element={<P.Onboarding />} />
-    <Route path="profile" element={<P.CgProfile />} />
-    <Route path="regions" element={<P.Regions />} />
-    <Route path="posts" element={<P.Feed />} />
-    <Route path="posts/:id" element={<P.PostView />} />
-    <Route path="verification" element={<P.Verification />} />
-    <Route path="billing" element={<P.Billing />} />
-    {shared}
-  </>),
-  family: (<>
+const REQUESTER = (<>
     <Route index element={<P.FamHome />} />
     <Route path="onboarding" element={<P.Onboarding />} />
     <Route path="requests" element={<P.MyPosts />} />
@@ -77,7 +65,22 @@ const ROUTES = {
     <Route path="verification" element={<P.Verification />} />
     <Route path="billing" element={<P.Billing />} />
     {shared}
+  </>);
+
+const ROUTES = {
+  caregiver: (<>
+    <Route index element={<P.CgHome />} />
+    <Route path="onboarding" element={<P.Onboarding />} />
+    <Route path="profile" element={<P.CgProfile />} />
+    <Route path="regions" element={<P.Regions />} />
+    <Route path="posts" element={<P.Feed />} />
+    <Route path="posts/:id" element={<P.PostView />} />
+    <Route path="verification" element={<P.Verification />} />
+    <Route path="billing" element={<P.Billing />} />
+    {shared}
   </>),
+  family: REQUESTER,
+  socialworker: REQUESTER,
   agency: (<>
     <Route index element={<P.AgHome />} />
     <Route path="onboarding" element={<P.Onboarding />} />

@@ -25,7 +25,7 @@ export default function PostView() {
     const convs = await q(own
       ? supabase.from('conversations').select('*').eq('post_id', id).or(`user_a.eq.${me},user_b.eq.${me}`).order('last_message_at', { ascending: false })
       : supabase.from('conversations').select('id').eq('post_id', id).eq('user_a', me).eq('role_a', 'caregiver'));
-    const quota = own && post.kind === 'family' ? (await supabase.from('contact_quotas').select('*').eq('post_id', id).maybeSingle()).data : null;
+    const quota = own && post.kind !== 'agency' ? (await supabase.from('contact_quotas').select('*').eq('post_id', id).maybeSingle()).data : null;
     const members = await loadMembers([post.author_id, ...convs.map((c) => otherOf(c, me).id)]);
     return { post, convs, quota, members };
   }, [id, me]);
@@ -35,6 +35,7 @@ export default function PostView() {
   const { post: p, convs, quota, members } = data;
   const author = members[p.author_id];
   const isAgency = p.kind === 'agency';
+  const isSw = p.kind === 'socialworker';
   const [st, tone, ic] = postState(p);
   const editable = own && p.status !== 'hidden' && (isAgency || new Date(p.expires_at) > new Date());
   const authorName = memberName(author, p.kind);
@@ -53,7 +54,7 @@ export default function PostView() {
 
   return (
     <>
-      <PageHead back={[listPath, role === 'caregiver' ? 'Find work' : isAgency ? 'Job posts' : 'My requests']} title={p.title}
+      <PageHead back={[listPath, role === 'caregiver' ? 'Find work' : isAgency ? 'Job posts' : role === 'socialworker' ? 'Care requests' : 'My requests']} title={p.title}
         badge={<><Badge tone={isAgency ? 'sand' : 'line'}>{isAgency ? 'Job' : 'Care request'}</Badge>{own && <Badge tone={tone} icon={ic}>{st}</Badge>}</>}
         actions={own ? (<>
           {editable && <IconBtn icon="edit" label="Edit post" bordered to={`${listPath}/${p.id}/edit`} />}
@@ -63,7 +64,7 @@ export default function PostView() {
         </>) : (<>
           <IconBtn icon="flag" label="Report post" bordered onClick={() => setReport(true)} />
           {convs.length ? <Btn variant="primary" icon="msg" to={base + '/messages/' + convs[0].id}>Open conversation</Btn>
-            : <Btn variant="success" icon="send" onClick={() => setChat(true)}>Reply to {isAgency ? 'agency' : 'family'}</Btn>}
+            : <Btn variant="success" icon="send" onClick={() => setChat(true)}>Reply to {isAgency ? 'agency' : isSw ? 'social worker' : 'family'}</Btn>}
         </>)} />
 
       {own && p.flagged && <Notice tone="warn" icon="flag">This post was edited several times, so our team is giving it a quick review. It stays visible meanwhile.</Notice>}
@@ -98,7 +99,7 @@ export default function PostView() {
                     <Link key={c.id} className="row" to={base + '/messages/' + c.id}>
                       <Avatar name={memberName(m, o.role)} url={m?.avatar_url} size="sm" />
                       <span className="r-main"><span className="r-t">{memberName(m, o.role)}</span><span className="r-s">{c.last_message}</span></span>
-                      <span className="r-end">{p.kind === 'family' && <Badge tone={c.counted ? 'line' : 'ok'} tip={c.counted ? 'You reached out, used 1 contact' : 'They messaged first, free'}>{c.counted ? 'Used a contact' : 'Free'}</Badge>}<span className="r-time">{timeAgo(c.last_message_at)}</span></span>
+                      <span className="r-end">{!isAgency && <Badge tone={c.counted ? 'line' : 'ok'} tip={c.counted ? 'You reached out, used 1 contact' : 'They messaged first, free'}>{c.counted ? 'Used a contact' : 'Free'}</Badge>}<span className="r-time">{timeAgo(c.last_message_at)}</span></span>
                     </Link>
                   );
                 })}</div>}
@@ -107,13 +108,13 @@ export default function PostView() {
         </div>
         <div className="stack">
           {!own && (
-            <Card title={isAgency ? 'Posted by' : 'Family'} icon={isAgency ? 'building' : 'heart'}>
+            <Card title={isAgency ? 'Posted by' : isSw ? 'Posted by a social worker' : 'Family'} icon={isAgency ? 'building' : isSw ? 'users' : 'heart'}>
               <div className="flex"><Avatar name={authorName} url={isAgency ? author?.agency?.logo_url : author?.avatar_url} square={isAgency} /><div><strong>{authorName}</strong><div className="small muted">{isAgency ? author?.town || regionName(p.region_key) : (p.town ? p.town + ' · ' : '') + regionName(p.region_key)}</div></div></div>
-              <p className="small muted" style={{ marginTop: 12 }}>{isAgency ? 'Agencies are verified with an EIN and business contact.' : 'The family’s address and phone stay private. Introduce yourself in a message.'}</p>
+              <p className="small muted" style={{ marginTop: 12 }}>{isAgency ? 'Agencies are verified with an EIN and business contact.' : isSw ? 'A licensed or degreed social worker (MSW / LCSW) posted this for a family they support. Introduce yourself in a message.' : 'The family’s address and phone stay private. Introduce yourself in a message.'}</p>
               <div style={{ marginTop: 14 }}>{convs.length ? <Btn variant="primary" icon="msg" block to={base + '/messages/' + convs[0].id}>Open conversation</Btn> : <Btn variant="success" icon="send" block onClick={() => setChat(true)}>Reply, it’s free</Btn>}</div>
             </Card>
           )}
-          {own && p.kind === 'family' && quota && (
+          {own && !isAgency && quota && (
             <Card title="Contacts" icon="users">
               <div className="flex between" style={{ marginBottom: 8 }}><strong style={{ fontSize: 26 }}>{Math.max(0, quota.free_limit + quota.extra - quota.used)}</strong><span className="small muted">left of {quota.free_limit + quota.extra}</span></div>
               <Progress value={quota.used} max={quota.free_limit + quota.extra} tone={quota.free_limit + quota.extra - quota.used <= 2 ? 'warn' : ''} />
@@ -121,7 +122,7 @@ export default function PostView() {
               <Btn variant="soft" icon="plus" block to={base + '/billing?post=' + p.id}>Add 10 contacts</Btn>
             </Card>
           )}
-          {own && p.kind === 'family' && p.status === 'open' && (
+          {own && !isAgency && p.status === 'open' && (
             <Card title="Time left" icon="hourglass">
               <p><strong>{daysLeft(p.expires_at)} days</strong> until this request closes on {fmtDate(p.expires_at)}.</p>
               <p className="small muted" style={{ marginTop: 8 }}>You can post one free request every 14 days.</p>
@@ -137,7 +138,7 @@ export default function PostView() {
           </Card>
         </div>
       </div>
-      {!own && <StartChat open={chat} onClose={() => setChat(false)} postId={p.id} other={{ id: p.author_id, name: authorName, avatar: isAgency ? author?.agency?.logo_url : author?.avatar_url, sub: isAgency ? 'Agency' : 'Family in ' + regionName(p.region_key) }} />}
+      {!own && <StartChat open={chat} onClose={() => setChat(false)} postId={p.id} other={{ id: p.author_id, name: authorName, avatar: isAgency ? author?.agency?.logo_url : author?.avatar_url, sub: isAgency ? 'Agency' : (isSw ? 'Social worker · ' : 'Family in ') + regionName(p.region_key) }} />}
       <ReportModal open={report} onClose={() => setReport(false)} target={p.author_id} post={p.id} />
     </>
   );

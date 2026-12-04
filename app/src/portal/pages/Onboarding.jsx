@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { supabase, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Btn, Card, Field, Notice, PIcon } from '../ui.jsx';
+import { Badge, Btn, Card, Field, FileDrop, Notice, PIcon } from '../ui.jsx';
 import { RegionOptions } from '../../components/bits.jsx';
 import { AboutFields, CareFields, ScheduleFields } from '../caregiver.jsx';
 import { CompanyFields, validateCompany } from './Company.jsx';
@@ -12,12 +12,32 @@ import RegionPicker from '../RegionPicker.jsx';
 import RegionMap from '../../components/RegionMap.jsx';
 import { R } from '../../data/data.js';
 import { pick } from './CaregiverProfile.jsx';
+import { SwCredential, saveSwCredential, useVerificationDocs } from './Verification.jsx';
+import { swDoc } from '../nav.js';
 
 const STEPS = {
   caregiver: ['About you', 'Care & status', 'Schedule', 'Regions', 'Verification'],
   family: ['Where care is needed', 'Who needs care', 'All set'],
   agency: ['Company', 'Regions', 'Verification'],
+  socialworker: ['Your credential', 'Upload proof', 'All set'],
 };
+
+/** Social worker step 2: the degree (MSW) or license (LCSW) upload, required to continue. */
+function SwUpload({ credential }) {
+  const type = swDoc(credential);
+  const { docs, has, busy, upload } = useVerificationDocs();
+  const done = has(type);
+  return (
+    <div className="stack-sm">
+      <p className="muted">{credential === 'LCSW'
+        ? 'Upload a copy of your New York LCSW license to practice.'
+        : 'Upload a copy of your Master of Social Work degree (the diploma, or an official transcript that shows the degree was awarded).'} Only the Karing4Life team sees it. You can post and contact caregivers as soon as it’s uploaded; the verified badge follows after our review (1–2 business days).</p>
+      <FileDrop accept="image/png,image/jpeg,image/webp,application/pdf" busy={busy === type} onFile={(f) => upload(type, f)} label={done ? 'Upload another' : 'Drop a file here or click to upload'} />
+      {done && <div><Badge tone="ok" icon="checkCircle">{credential === 'LCSW' ? 'License' : 'Degree'} uploaded · in review</Badge></div>}
+      {docs && !done && docs.some((d) => d.doc_type === type && d.status === 'rejected') && <Notice tone="danger" icon="alert">Your last upload couldn’t be verified. Please upload a clearer copy.</Notice>}
+    </div>
+  );
+}
 
 export default function Onboarding() {
   const { profile, extra, refresh } = useAuth();
@@ -28,6 +48,7 @@ export default function Onboarding() {
   const [cg, setCg] = useState(extra.caregiver || {});
   const [fam, setFam] = useState({ ...(extra.family || {}), town: profile?.town || '', region_key: profile?.region_key || '' });
   const [ag, setAg] = useState(extra.agency || {});
+  const [sw, setSw] = useState({ credential: 'MSW', ...(extra.socialworker || {}), town: profile?.town || '', region_key: profile?.region_key || '' });
   const [home, setHome] = useState(null);   // caregiver/agency: town + region found from an address search
   const fromAddress = (a) => setHome({ town: a.town, region: a.region });
   const steps = STEPS[role];
@@ -45,6 +66,8 @@ export default function Onboarding() {
       if (fam.zip && !/^\d{5}$/.test(fam.zip)) return 'ZIP code should be 5 digits.';
     }
     if (role === 'agency' && i === 0) { const e = validateCompany(ag); if (Object.keys(e).length) return Object.values(e)[0]; }
+    if (role === 'socialworker' && i === 1 && !['pending', 'verified'].includes(extra.socialworker?.verification))
+      return `Upload a copy of your ${sw.credential === 'LCSW' ? 'license to practice' : 'college degree'} to continue.`;
     return null;
   };
 
@@ -56,13 +79,19 @@ export default function Onboarding() {
       const { error } = await supabase.from('family_profiles').update({ address: fam.address?.trim() || null, zip: fam.zip || null, care_for: fam.care_for?.trim() || null }).eq('user_id', me);
       if (error) throw error;
       await supabase.from('profiles').update({ town: fam.town?.trim() || null, region_key: fam.region_key || null }).eq('id', me);
+    } else if (role === 'socialworker') {
+      if (i === 0) {
+        await saveSwCredential(me, sw);
+        await supabase.from('profiles').update({ town: sw.town?.trim() || null, region_key: sw.region_key || null }).eq('id', me);
+        await refresh();
+      }
     } else if (role === 'agency') {
       const patch = pick(ag, ['business_name', 'agency_type', 'ein', 'website', 'contact_name', 'about']);
       Object.keys(patch).forEach((k) => { if (patch[k] === '') patch[k] = null; });
       const { error } = await supabase.from('agency_profiles').update(patch).eq('user_id', me);
       if (error) throw error;
     }
-    if (home && role !== 'family') await supabase.from('profiles').update({ town: home.town || null, region_key: home.region || null }).eq('id', me);
+    if (home && role !== 'family' && role !== 'socialworker') await supabase.from('profiles').update({ town: home.town || null, region_key: home.region || null }).eq('id', me);
     if (finish) await supabase.from('profiles').update({ onboarded: true }).eq('id', me);
   };
 
@@ -80,7 +109,7 @@ export default function Onboarding() {
 
   return (
     <>
-      <div className="ph"><div className="ph-t"><h1>Let’s set up your {role} profile</h1><p>Step {i + 1} of {steps.length}. You can change everything later.</p></div></div>
+      <div className="ph"><div className="ph-t"><h1>Let’s set up your {role === 'socialworker' ? 'social worker' : role} profile</h1><p>Step {i + 1} of {steps.length}. You can change everything later.</p></div></div>
       <div className="wiz-steps" role="list">
         {steps.map((s, k) => (
           <span key={s} role="listitem" className={'wiz-step' + (k === i ? ' on' : '') + (k < i ? ' done' : '')} aria-current={k === i ? 'step' : undefined}>
@@ -129,6 +158,25 @@ export default function Onboarding() {
           {i === 2 && (
             <div className="stack-sm">
               <p className="muted">You’re ready. Post your first care request (free) or start searching for caregivers.</p>
+              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find'); }}>Find caregivers</Btn></div>
+            </div>
+          )}
+        </>)}
+        {role === 'socialworker' && (<>
+          {i === 0 && (
+            <div className="pf">
+              <p className="muted small">Karing4Life lets licensed and degreed social workers post care requests and contact caregivers for the families they support, with the same free allowance as a family.</p>
+              <SwCredential v={sw} set={(p) => setSw((x) => ({ ...x, ...p }))} />
+              <div className="pf-row">
+                <Field label="Town or city you work in" optional>{(id) => <input id={id} className="pin" maxLength={80} autoComplete="address-level2" value={sw.town || ''} onChange={(e) => setSw({ ...sw, town: e.target.value })} />}</Field>
+                <Field label="Main region" optional hint="Used as the default region for your requests.">{(id) => <select id={id} className="psel" value={sw.region_key || ''} onChange={(e) => setSw({ ...sw, region_key: e.target.value })}><RegionOptions any="Select a region" /></select>}</Field>
+              </div>
+            </div>
+          )}
+          {i === 1 && <SwUpload credential={sw.credential} />}
+          {i === 2 && (
+            <div className="stack-sm">
+              <p className="muted">You’re ready. Post a care request for a family you’re helping (free, one every 14 days), or start searching for caregivers.</p>
               <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find'); }}>Find caregivers</Btn></div>
             </div>
           )}

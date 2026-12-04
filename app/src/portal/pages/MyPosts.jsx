@@ -6,11 +6,13 @@ import { usePortal } from '../context.jsx';
 import { Btn, Card, Empty, IconBtn, Notice, PageHead, Seg, Skel, TrashBtn, confirm, fmtDate } from '../ui.jsx';
 import PostCard, { postState } from '../PostCard.jsx';
 
-/** When the member last posted a family request. Uses the post log as well as the posts that
-    still exist, so a deleted request still counts toward the cooldown. */
-export async function lastFamilyPost(me) {
-  const { data } = await supabase.from('family_post_log').select('last_post_at').eq('user_id', me).maybeSingle();
-  return data?.last_post_at ? [{ kind: 'family', created_at: data.last_post_at }] : [];
+/** When the member last posted a care request as `kind` (family or social worker). Uses the post
+    log as well as the posts that still exist, so a deleted request still counts toward the cooldown.
+    (Databases from before social_worker.sql have no `kind` column: fall back to the user's one row.) */
+export async function lastFamilyPost(me, kind = 'family') {
+  let { data, error } = await supabase.from('family_post_log').select('last_post_at').eq('user_id', me).eq('kind', kind).maybeSingle();
+  if (error && kind === 'family') ({ data } = await supabase.from('family_post_log').select('last_post_at').eq('user_id', me).maybeSingle());
+  return data?.last_post_at ? [{ kind, created_at: data.last_post_at }] : [];
 }
 
 /** What a family can do while waiting for the next free request (depends on whether one is still open). */
@@ -20,7 +22,7 @@ export function cooldownHint(hasOpen) {
 }
 
 export function nextFreePost(posts, days = 14) {
-  const last = posts.filter((p) => p.kind === 'family').map((p) => new Date(p.created_at)).sort((a, b) => b - a)[0];
+  const last = posts.filter((p) => p.kind !== 'agency').map((p) => new Date(p.created_at)).sort((a, b) => b - a)[0];
   if (!last) return null;
   const next = new Date(last.getTime() + days * 864e5);
   return next > new Date() ? next : null;
@@ -29,7 +31,7 @@ export function nextFreePost(posts, days = 14) {
 export default function MyPosts() {
   const { me, role, base, price } = usePortal();
   const isAgency = role === 'agency';
-  const kind = isAgency ? 'agency' : 'family';
+  const kind = role;   // 'agency' | 'family' | 'socialworker' (posts.kind matches the portal)
   const path = base + (isAgency ? '/jobs' : '/requests');
   const [tab, setTab] = useState('open');
   const { data, loading, reload } = useAsync(async () => {
@@ -39,7 +41,7 @@ export default function MyPosts() {
       ids.length ? q(supabase.from('conversations').select('post_id').in('post_id', ids)) : [],
       !isAgency && ids.length ? q(supabase.from('contact_quotas').select('*').in('post_id', ids)) : [],
       isAgency ? q(supabase.rpc('access_regions', { uid: me, plan_kind: 'agency' })) : [],
-      isAgency ? [] : lastFamilyPost(me),
+      isAgency ? [] : lastFamilyPost(me, kind),
     ]);
     const count = {}; convs.forEach((c) => { count[c.post_id] = (count[c.post_id] || 0) + 1; });
     return { posts, count, quotas: Object.fromEntries(quotas.map((x) => [x.post_id, x])), regions, logged };
@@ -72,9 +74,9 @@ export default function MyPosts() {
 
   return (
     <>
-      <PageHead title={isAgency ? 'Job posts' : 'My care requests'}
+      <PageHead title={isAgency ? 'Job posts' : role === 'socialworker' ? 'Care requests' : 'My care requests'}
         sub={isAgency ? 'Post as many jobs as you need in your subscribed regions. Caregivers there are notified.' : 'Post one free request every 14 days. Each one lets you contact 10 caregivers free.'}
-        help={isAgency ? 'Family requests are never visible to agencies.' : 'Requests stay open for 14 days. You can edit them while open; several edits send the post for a quick review.'}
+        help={isAgency ? 'Family requests are never visible to agencies.' : role === 'socialworker' ? 'Post for one family at a time. Leave out names, addresses and medical details: share those in private messages. Requests stay open for 14 days and can be edited while open.' : 'Requests stay open for 14 days. You can edit them while open; several edits send the post for a quick review.'}
         actions={newBtn} />
       {cooldown && <Notice icon="hourglass">Your next free request opens on <strong>{fmtDate(cooldown.toISOString(), { weekday: 'long', month: 'long', day: 'numeric' })}</strong>. {cooldownHint(open.length > 0)}</Notice>}
       {noRegions && <Notice tone="warn" icon="map" action={<Btn size="sm" variant="accent" to={base + '/regions'}>Choose regions</Btn>}>Subscribe to at least one region to post jobs.</Notice>}

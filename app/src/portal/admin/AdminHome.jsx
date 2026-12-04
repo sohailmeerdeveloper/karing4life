@@ -72,7 +72,7 @@ export default function AdminHome() {
             </Card>
           </div>
         </div>
-        <div className="flex small muted" style={{ marginTop: 16, gap: 8 }}><Badge tone="line">{s.caregivers} caregivers</Badge><Badge tone="line">{s.families} families</Badge><Badge tone="line">{s.agencies} agencies</Badge>{s.suspended > 0 && <Badge tone="danger">{s.suspended} suspended</Badge>}</div>
+        <div className="flex small muted" style={{ marginTop: 16, gap: 8 }}><Badge tone="line">{s.caregivers} caregivers</Badge><Badge tone="line">{s.families} families</Badge>{s.socialworkers > 0 && <Badge tone="line">{s.socialworkers} social workers</Badge>}<Badge tone="line">{s.agencies} agencies</Badge>{s.suspended > 0 && <Badge tone="danger">{s.suspended} suspended</Badge>}</div>
       </>)}
     </>
   );

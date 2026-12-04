@@ -4,14 +4,15 @@ import { Avatar, Badge, CareTags, PIcon, regionName, schedSummary, shortName, ti
 export function postState(p) {
   if (p.status === 'hidden') return ['Hidden by admin', 'danger', 'eyeOff'];
   if (p.status === 'closed') return ['Closed', 'muted', 'lock'];
-  if (p.kind === 'family' && new Date(p.expires_at) < new Date()) return ['Expired', 'muted', 'clock'];
+  if (p.kind !== 'agency' && new Date(p.expires_at) < new Date()) return ['Expired', 'muted', 'clock'];
   return ['Open', 'ok', 'checkCircle'];
 }
 
 /** One care request / job post. `author` = member info, `to` = link, `children` = footer actions. */
 export default function PostCard({ p, author, to, children, showState, replied }) {
   const isAgency = p.kind === 'agency';
-  const name = isAgency ? author?.agency?.business_name || author?.full_name : author?.short_name || shortName(author?.full_name);
+  const isSw = p.kind === 'socialworker';
+  const name = isAgency ? author?.agency?.business_name || author?.full_name : isSw ? author?.full_name || author?.short_name : author?.short_name || shortName(author?.full_name);
   const [st, tone, ic] = postState(p);
   const head = (
     <>
@@ -21,7 +22,7 @@ export default function PostCard({ p, author, to, children, showState, replied }
           <div style={{ minWidth: 0 }}>
             <h2>{p.title}</h2>
             <div className="post-meta" style={{ marginTop: 4 }}>
-              {author && <span><PIcon name={isAgency ? 'building' : 'heart'} />{name}</span>}
+              {author && <span><PIcon name={isAgency ? 'building' : isSw ? 'users' : 'heart'} />{name}{isSw ? ' · Social worker' : ''}</span>}
               <span><PIcon name="pin" />{p.town ? `${p.town} · ` : ''}{regionName(p.region_key)}</span>
               <span><PIcon name="clock" />{timeAgo(p.created_at)}</span>
             </div>
@@ -42,7 +43,7 @@ export default function PostCard({ p, author, to, children, showState, replied }
         <span><PIcon name="cal" />{schedSummary(p.schedule)}</span>
         {p.hours_per_week > 0 && <span><PIcon name="clock" />{p.hours_per_week} hrs / wk</span>}
         {p.pay_range && <span><PIcon name="dollar" />{p.pay_range}</span>}
-        {p.kind === 'family' && p.status === 'open' && daysLeft(p.expires_at) > 0 && showState && <span><PIcon name="hourglass" />{daysLeft(p.expires_at)} days left</span>}
+        {p.kind !== 'agency' && p.status === 'open' && daysLeft(p.expires_at) > 0 && showState && <span><PIcon name="hourglass" />{daysLeft(p.expires_at)} days left</span>}
       </div>
     </>
   );

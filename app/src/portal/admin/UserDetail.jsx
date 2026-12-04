@@ -18,12 +18,13 @@ export default function UserDetail() {
   const [grant, setGrant] = useState(null);
   const [reject, setReject] = useState(null);
   const { data, loading, reload } = useAsync(async () => {
-    const [list, p, cg, fam, ag, subs, posts, pays, docs, reps] = await Promise.all([
+    const [list, p, cg, fam, ag, sw, subs, posts, pays, docs, reps] = await Promise.all([
       q(supabase.rpc('admin_users', { f: {} })),
       q(supabase.from('profiles').select('*').eq('id', id).maybeSingle()),
       q(supabase.from('caregiver_profiles').select('*').eq('user_id', id).maybeSingle()),
       q(supabase.from('family_profiles').select('*').eq('user_id', id).maybeSingle()),
       q(supabase.from('agency_profiles').select('*').eq('user_id', id).maybeSingle()),
+      q(supabase.from('social_worker_profiles').select('*').eq('user_id', id).maybeSingle()),
       q(supabase.from('region_subscriptions').select('*').eq('user_id', id).order('created_at')),
       q(supabase.from('posts').select('*').eq('author_id', id).order('created_at', { ascending: false })),
       q(supabase.from('payments').select('*').eq('user_id', id).order('created_at', { ascending: false })),
@@ -31,15 +32,15 @@ export default function UserDetail() {
       q(supabase.from('reports').select('*').or(`target_user_id.eq.${id},reporter_id.eq.${id}`).order('created_at', { ascending: false })),
     ]);
     if (!p) return null;
-    return { u: list.find((x) => x.id === id) || { id, email: '' }, p, cg, fam, ag, subs, posts, pays, docs, reps };
+    return { u: list.find((x) => x.id === id) || { id, email: '' }, p, cg, fam, ag, sw, subs, posts, pays, docs, reps };
   }, [id]);
 
   if (loading && !data) return <Skel h={160} n={3} />;
   if (!data) return <Card><Empty icon="user" title="Member not found" action={<Btn variant="primary" icon="arrowL" to={base + '/users'}>All users</Btn>} /></Card>;
-  const { u, p, cg, fam, ag, subs, posts, pays, docs, reps } = data;
+  const { u, p, cg, fam, ag, sw, subs, posts, pays, docs, reps } = data;
   const name = ag?.business_name || p.full_name || u.email;
-  const verifyKind = cg ? 'caregiver' : ag ? 'agency' : 'family';
-  const verification = (cg || ag || fam)?.verification;
+  const verifyKind = cg ? 'caregiver' : ag ? 'agency' : sw ? 'socialworker' : 'family';
+  const verification = (cg || ag || sw || fam)?.verification;
 
   const decide = async (decision, note) => {
     const { error } = await supabase.rpc('admin_verify', { uid: id, p_kind: verifyKind, p_decision: decision, p_note: note || null });
@@ -118,6 +119,16 @@ export default function UserDetail() {
                 <span className="flex"><Btn size="sm" variant="ghost" onClick={() => extend(7)}>+7 days</Btn><Btn size="sm" variant="ghost" onClick={() => extend(14)}>+14 days</Btn></span></div>
             </Card>
           )}
+          {sw && (
+            <Card title="Social worker" icon="users">
+              <div className="kv">
+                <div><span className="k">Credential</span><span className="v">{sw.credential === 'LCSW' ? 'LCSW (Licensed Clinical Social Worker)' : 'MSW (Master of Social Work)'}</span></div>
+                <div><span className="k">Proof required</span><span className="v">{sw.credential === 'LCSW' ? 'License to practice' : 'College degree'}</span></div>
+                <div><span className="k">License #</span><span className="v">{sw.license_number || '—'}</span></div>
+                <div><span className="k">Organization</span><span className="v">{sw.organization || '—'}</span></div>
+              </div>
+            </Card>
+          )}
           {ag && (
             <Card title="Agency details" icon="building">
               <div className="kv">
@@ -134,10 +145,10 @@ export default function UserDetail() {
               const [st, tone] = postState(x);
               return (
                 <div key={x.id} className="row">
-                  <span className="r-main"><span className="r-t">{x.title}</span><span className="r-s">{x.kind === 'family' ? 'Care request' : 'Job'} · {regionName(x.region_key)} · {timeAgo(x.created_at)}{x.edit_count ? ` · edited ${x.edit_count}×` : ''}</span></span>
+                  <span className="r-main"><span className="r-t">{x.title}</span><span className="r-s">{x.kind === 'agency' ? 'Job' : 'Care request'} · {regionName(x.region_key)} · {timeAgo(x.created_at)}{x.edit_count ? ` · edited ${x.edit_count}×` : ''}</span></span>
                   <span className="r-end">
                     {x.flagged && <Badge tone="warn" icon="flag">Flagged</Badge>}<Badge tone={tone}>{st}</Badge>
-                    {x.kind === 'family' && <IconBtn icon="plus" size="sm" tone="success" label="Add 10 contacts (free)" onClick={() => addContacts(x)} />}
+                    {x.kind !== 'agency' && <IconBtn icon="plus" size="sm" tone="success" label="Add 10 contacts (free)" onClick={() => addContacts(x)} />}
                     {x.status === 'hidden' ? <IconBtn icon="eye" size="sm" tone="success" label="Restore post" onClick={() => hidePost(x, false)} /> : <IconBtn icon="eyeOff" size="sm" tone="danger" label="Hide post" onClick={() => hidePost(x, true)} />}
                   </span>
                 </div>
@@ -185,7 +196,7 @@ export default function UserDetail() {
               </Link>
             ))}</div>}
           </Card>
-          {p.roles.includes('caregiver') || p.roles.includes('family') || p.roles.includes('agency') ? (
+          {p.roles.some((r) => r !== 'admin') ? (
             <Card title="Total paid" icon="dollar"><strong style={{ fontSize: 26 }}>{money(pays.filter((x) => x.status === 'paid').reduce((s, x) => s + x.amount_cents, 0))}</strong><p className="small muted">{pays.length} payment{pays.length === 1 ? '' : 's'}</p></Card>
           ) : null}
         </div>

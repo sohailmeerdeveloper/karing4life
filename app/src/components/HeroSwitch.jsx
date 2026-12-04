@@ -5,7 +5,7 @@ import { Icon, CareOptions, RegionOptions } from './bits.jsx';
 import { REDUCED } from '../lib/hooks.js';
 import { toast } from '../lib/toast.jsx';
 
-const ROLE_LABEL = { family: 'a family', caregiver: 'a caregiver', agency: 'an agency', admin: 'an admin' };
+const ROLE_LABEL = { family: 'a family', socialworker: 'a social worker', caregiver: 'a caregiver', agency: 'an agency', admin: 'an admin' };
 
 const TABS = [
   { key: 'need', icon: 'heart', label: 'I need care' },
@@ -80,7 +80,9 @@ export function HeroSwitch() {
     const q = new URLSearchParams(); if (care) q.set('care', care); if (reg) q.set('region', reg);
     // signed-in members go straight to the matching search in their portal, filters kept.
     // If their profile is still loading, go there anyway: the portal checks the role itself.
-    const portal = { need: 'family', hire: 'agency', give: 'caregiver' }[kind];
+    // "Find care" also suits a social worker's portal (same caregiver search)
+    const need = !roles.includes('family') && roles.includes('socialworker') ? 'socialworker' : 'family';
+    const portal = { need, hire: 'agency', give: 'caregiver' }[kind];
     const searchPath = `/portal/${portal}/${kind === 'give' ? 'posts' : 'find'}` + (q.toString() ? '?' + q : '');
     if (user && (!profile || roles.includes(portal))) { navigate(searchPath); return; }
     if (user && kind !== 'give') {

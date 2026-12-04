@@ -6,9 +6,11 @@ import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
 import { Badge, Btn, Card, Field, FileDrop, Modal, Notice, PageHead, PIcon, Skel, TrashBtn, IconBtn, confirm, timeAgo } from '../ui.jsx';
 import { LICENSED } from '../caregiver.jsx';
+import { SW_CRED } from '../nav.js';
 
-export const DOC_LABEL = { gov_id: 'Government-issued ID', library_card: 'Library card', license: 'Professional license', reference: 'Reference', business: 'Business document (EIN letter)' };
-const DOC_ICON = { gov_id: 'id', library_card: 'id', license: 'fileCheck', reference: 'users', business: 'building' };
+export const DOC_LABEL = { gov_id: 'Government-issued ID', library_card: 'Library card', license: 'Professional license', reference: 'Reference', business: 'Business document (EIN letter)', degree: 'College degree' };
+const DOC_ICON = { gov_id: 'id', library_card: 'id', license: 'fileCheck', reference: 'users', business: 'building', degree: 'fileCheck' };
+export const PROFILE_TABLE = { caregiver: 'caregiver_profiles', agency: 'agency_profiles', family: 'family_profiles', socialworker: 'social_worker_profiles' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const STATUS = { approved: ['Approved', 'ok', 'checkCircle'], pending: ['In review', 'warn', 'hourglass'], rejected: ['Needs another look', 'danger', 'alert'] };
 
@@ -69,25 +71,20 @@ function LicenseExpiry({ me, value, refresh }) {
   );
 }
 
-export default function Verification() {
+/** The member's verification documents plus upload / remove. Shared by this page and onboarding. */
+export function useVerificationDocs() {
   const { extra, refresh } = useAuth();
   const { me, role } = usePortal();
-  const rp = extra[role] || {};
-  const status = rp.verification || 'unverified';
-  const licensed = role === 'caregiver' && LICENSED.test(rp.credential || '');
+  const status = extra[role]?.verification || 'unverified';
   const [busy, setBusy] = useState('');
-  const [ref, setRef] = useState(null);
   const { data: docs, loading, reload } = useAsync(() => q(supabase.from('verification_documents').select('*').eq('user_id', me).order('created_at', { ascending: false })), [me]);
-
   const has = (t) => (docs || []).some((d) => d.doc_type === t && d.status !== 'rejected');
-  const refs = (docs || []).filter((d) => d.doc_type === 'reference' && d.status !== 'rejected').length;
 
   const markPending = async () => {
     if (status === 'unverified' || status === 'rejected') {
-      const table = role === 'caregiver' ? 'caregiver_profiles' : role === 'agency' ? 'agency_profiles' : 'family_profiles';
-      await supabase.from(table).update({ verification: 'pending' }).eq('user_id', me);
-      await refresh();
+      await supabase.from(PROFILE_TABLE[role]).update({ verification: 'pending' }).eq('user_id', me);
     }
+    await refresh();
   };
   const upload = async (type, file) => {
     if (!/^(image\/(png|jpe?g|webp)|application\/pdf)$/.test(file.type)) { toast.error('Unsupported file', 'Please upload a PNG, JPG, WebP or PDF.'); return; }
@@ -102,14 +99,7 @@ export default function Verification() {
     if (error) { toast.error('Couldn’t save the document', errText(error)); return; }
     await markPending(); reload(true);
     toast('Uploaded', 'Our team will review it, usually within 1–2 business days.');
-  };
-  const addRef = async () => {
-    if (!ref.name?.trim() || !ref.contact?.trim()) { toast.error('Add a name and a phone or email'); return; }
-    setBusy('reference');
-    const { error } = await supabase.from('verification_documents').insert({ user_id: me, doc_type: 'reference', ref_name: ref.name.trim(), ref_contact: ref.contact.trim(), ref_relation: ref.relation?.trim() || null });
-    setBusy('');
-    if (error) { toast.error('Couldn’t add reference', errText(error)); return; }
-    setRef(null); await markPending(); reload(true); toast('Reference added');
+    return true;
   };
   const remove = async (d) => {
     if (!(await confirm({ title: 'Remove this document?', body: 'You can upload a new one anytime.', confirm: 'Remove' }))) return;
@@ -119,10 +109,79 @@ export default function Verification() {
     // removing the last document in review takes the status back out of "In review" (database trigger)
     reload(true); await refresh(); toast('Removed');
   };
+  return { docs, loading, reload, has, busy, setBusy, upload, remove, markPending };
+}
+
+/** Social worker credential: MSW or LCSW, license number, organization. */
+function SwCredential({ v, set }) {
+  return (
+    <div className="pf">
+      <Field label="Your credential" hint="MSW: you’ll upload your college degree. LCSW: you’ll upload your license to practice.">{(id) => (
+        <select id={id} className="psel" value={v.credential || 'MSW'} onChange={(e) => set({ credential: e.target.value })}>
+          {Object.entries(SW_CRED).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>)}</Field>
+      <div className="pf-row">
+        {v.credential === 'LCSW' && <Field label="NY license number" optional>{(id) => <input id={id} className="pin" maxLength={40} value={v.license_number || ''} onChange={(e) => set({ license_number: e.target.value })} />}</Field>}
+        <Field label="Organization" optional hint="Hospital, agency or practice you work with.">{(id) => <input id={id} className="pin" maxLength={140} value={v.organization || ''} onChange={(e) => set({ organization: e.target.value })} />}</Field>
+      </div>
+    </div>
+  );
+}
+export { SwCredential };
+export async function saveSwCredential(me, v) {
+  const { error } = await supabase.from('social_worker_profiles').update({
+    credential: v.credential === 'LCSW' ? 'LCSW' : 'MSW',
+    license_number: v.credential === 'LCSW' ? v.license_number?.trim() || null : null,
+    organization: v.organization?.trim() || null,
+  }).eq('user_id', me);
+  if (error) throw error;
+}
+
+function SwCredentialCard() {
+  const { extra, refresh } = useAuth();
+  const { me } = usePortal();
+  const [v, setV] = useState(extra.socialworker || {});
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try { await saveSwCredential(me, v); await refresh(); toast('Saved'); } catch (e) { toast.error('Couldn’t save', errText(e)); }
+    setSaving(false);
+  };
+  const changed = ['credential', 'license_number', 'organization'].some((k) => (v[k] || '') !== (extra.socialworker?.[k] || ''));
+  return (
+    <Card title="Your credential" icon="badge">
+      <SwCredential v={v} set={(p) => setV((x) => ({ ...x, ...p }))} />
+      <div style={{ marginTop: 14 }}><Btn variant="success" icon="check" loading={saving} disabled={!changed} onClick={save}>Save</Btn></div>
+    </Card>
+  );
+}
+
+export default function Verification() {
+  const { extra, refresh } = useAuth();
+  const { me, role } = usePortal();
+  const rp = extra[role] || {};
+  const status = rp.verification || 'unverified';
+  const licensed = role === 'caregiver' && LICENSED.test(rp.credential || '');
+  const [ref, setRef] = useState(null);
+  const { docs, loading, reload, has, busy, setBusy, upload, remove, markPending } = useVerificationDocs();
+  const refs = (docs || []).filter((d) => d.doc_type === 'reference' && d.status !== 'rejected').length;
+
+  const addRef = async () => {
+    if (!ref.name?.trim() || !ref.contact?.trim()) { toast.error('Add a name and a phone or email'); return; }
+    setBusy('reference');
+    const { error } = await supabase.from('verification_documents').insert({ user_id: me, doc_type: 'reference', ref_name: ref.name.trim(), ref_contact: ref.contact.trim(), ref_relation: ref.relation?.trim() || null });
+    setBusy('');
+    if (error) { toast.error('Couldn’t add reference', errText(error)); return; }
+    setRef(null); await markPending(); reload(true); toast('Reference added');
+  };
   const view = async (d) => { try { window.open(await signedUrl(d.file_path), '_blank', 'noopener'); } catch (e) { toast.error('Couldn’t open file', errText(e)); } };
 
   const steps = role === 'agency'
     ? [['business', 'Business document', 'An IRS EIN letter (CP 575 / 147C) or state registration.', has('business')], ['gov_id', 'Contact’s photo ID', 'Driver’s license, passport or state ID of the business contact.', has('gov_id') || has('library_card')]]
+    : role === 'socialworker'
+      ? [rp.credential === 'LCSW'
+        ? ['license', 'Your license to practice (required)', 'A copy of your New York LCSW license. You can post requests and contact caregivers once it’s uploaded.', has('license')]
+        : ['degree', 'Your college degree (required)', 'A copy of your Master of Social Work diploma, or an official transcript showing the MSW was awarded. You can post requests and contact caregivers once it’s uploaded.', has('degree')]]
     : role === 'family'
       ? [['gov_id', 'Photo ID', 'Optional, but caregivers reply more to verified families. A library card also works.', has('gov_id') || has('library_card')]]
       : [['gov_id', 'Government ID or library card', 'Driver’s license, passport, state ID, or a library card.', has('gov_id') || has('library_card')],
@@ -138,6 +197,7 @@ export default function Verification() {
 
       <div className="grid-main" style={{ marginTop: 16 }}>
         <div className="stack">
+          {role === 'socialworker' && <SwCredentialCard key={rp.credential} />}
           {steps.map(([type, title, sub, done], i) => (
             <Card key={type}>
               <div className="flex" style={{ alignItems: 'flex-start', gap: 14, marginBottom: 14 }}>
@@ -148,7 +208,7 @@ export default function Verification() {
               {type === 'reference'
                 ? <Btn variant="soft" icon="plus" onClick={() => setRef({})}>Add a reference</Btn>
                 : <FileDrop accept="image/png,image/jpeg,image/webp,application/pdf" busy={busy === type} onFile={(f) => upload(type, f)} label={done ? 'Upload another' : 'Drop a file here or click to upload'} />}
-              {type === 'license' && <LicenseExpiry key={rp.license_expires || 'none'} me={me} value={rp.license_expires || ''} refresh={refresh} />}
+              {type === 'license' && role === 'caregiver' && <LicenseExpiry key={rp.license_expires || 'none'} me={me} value={rp.license_expires || ''} refresh={refresh} />}
               {type === 'gov_id' && role !== 'agency' && !done && (
                 <div style={{ marginTop: 10 }}><label className="pb pb-link pb-sm" style={{ cursor: 'pointer' }}>Upload a library card instead<input type="file" hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload('library_card', f); }} /></label></div>
               )}
