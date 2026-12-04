@@ -10,6 +10,9 @@ import { SKILLED, NONSKILLED } from '../caregiver.jsx';
 import { REGIONS } from '../../data/data.js';
 
 /** Caregiver "Find work": open care requests + job posts in regions they can access. */
+/** Feed tab filter: 'family' = every care request (families and social workers), 'agency' = jobs. */
+const isKind = (p, k) => k === 'all' || (k === 'agency' ? p.kind === 'agency' : p.kind !== 'agency');
+
 export default function PostFeed() {
   const { extra } = useAuth();
   const { me, base } = usePortal();
@@ -34,7 +37,7 @@ export default function PostFeed() {
   const locked = useMemo(() => (extra.caregiver?.service_regions || []).filter((r) => !data?.access?.includes(r)), [extra.caregiver, data]);
   const list = useMemo(() => {
     let xs = (data?.posts || []).filter((p) =>
-      (kind === 'all' || p.kind === kind) && (!region || p.region_key === region) &&
+      isKind(p, kind) && (!region || p.region_key === region) &&
       (!care.length || p.care_types.some((c) => care.includes(c))) &&
       (!text || (p.title + ' ' + p.body + ' ' + (p.town || '')).toLowerCase().includes(text.toLowerCase())));
     if (sort === 'match') {
@@ -43,7 +46,7 @@ export default function PostFeed() {
     }
     return xs;
   }, [data, kind, region, care, text, sort, extra.caregiver]);
-  const n = (k) => (data?.posts || []).filter((p) => k === 'all' || p.kind === k).length;
+  const n = (k) => (data?.posts || []).filter((p) => isKind(p, k)).length;
 
   return (
     <>
@@ -76,7 +79,7 @@ export default function PostFeed() {
         : list.length === 0 ? <Card><Empty icon="search" title="No posts match" body="Try fewer filters, or check back soon. You’ll get a notification when something new is posted in your regions." /></Card>
         : <div className="post-list">{list.map((p) => (
           <PostCard key={p.id} p={p} author={data.members[p.author_id]} to={base + '/posts/' + p.id} replied={data.replied.has(p.id)}>
-            <span className="small muted">{p.kind === 'family' ? 'Free to reply · the family never pays for your message' : 'Agency job post'}</span>
+            <span className="small muted">{p.kind === 'agency' ? 'Agency job post' : p.kind === 'socialworker' ? 'Posted by a social worker for a family · free to reply' : 'Free to reply · the family never pays for your message'}</span>
             <Btn size="sm" variant={data.replied.has(p.id) ? 'ghost' : 'primary'} icon={data.replied.has(p.id) ? 'msg' : 'send'} to={base + '/posts/' + p.id}>{data.replied.has(p.id) ? 'View' : 'Reply'}</Btn>
           </PostCard>
         ))}</div>}

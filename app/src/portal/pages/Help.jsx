@@ -18,6 +18,13 @@ const GUIDE = {
     ['msg', 'Reach out', 'Each request lets you contact 10 caregivers free. Caregivers who message you first never count against that.'],
     ['lock', 'Your privacy', 'Your address is never shown. Talk in private messages and share your number only when you’re ready.'],
   ],
+  socialworker: [
+    ['sparkle', 'Welcome to your social worker portal', 'Find care for the families you advocate for. Here’s how it works in 30 seconds.'],
+    ['shieldCheck', 'Upload your credential', 'MSW: a copy of your college degree. LCSW: your license to practice. You can post and message as soon as it’s uploaded.'],
+    ['pen', 'Post a care request', 'Describe the care a family needs, the schedule and the region. One free request every 14 days.'],
+    ['msg', 'Reach out', 'Each request lets you contact 10 caregivers free, and 10 more for $8.99 if you need them. Caregivers who message you first never count.'],
+    ['lock', 'Protect the family’s privacy', 'Leave names, addresses and medical details out of posts. Share them in private messages only when needed.'],
+  ],
   agency: [
     ['sparkle', 'Welcome to your agency portal', 'Recruit verified caregivers across New York. A quick tour:'],
     ['building', 'Complete your company profile', 'Add your logo, description and business details so caregivers know who you are.'],
@@ -70,6 +77,12 @@ const FAQ = {
     ['Do caregivers who message me use my contacts?', 'No. Conversations a caregiver starts are always free. Only caregivers you reach out to first count.'],
     ['Can I edit my request?', 'Yes, while it’s open (14 days). Several edits send it to our team for a quick review to keep things fair.'],
     ['Is Karing4Life an agency?', 'No. We connect you directly with caregivers. You interview, hire and pay them yourself.'],
+  ],
+  socialworker: [
+    ['Is it free for social workers?', 'Yes, the same as for families: one free request every 14 days and 10 free contacts per request. A contact pack adds 10 more for $8.99.'],
+    ['Why do I have to upload a degree or license?', 'Families trust Karing4Life because every account that posts for someone else is checked. MSWs upload their college degree, LCSWs their license to practice. Only our team sees it.'],
+    ['Can I post for more than one family?', 'Yes, one request at a time: a new free request opens every 14 days. Each request should be about one family.'],
+    ['Do caregivers see who I am?', 'Caregivers see your name and that you’re a social worker. Never your email, phone or the family’s address.'],
   ],
   agency: [
     ['How does Agency Access work?', 'Each region is $49.99 a month. It unlocks unlimited job posts, caregiver search and messaging in that region.'],

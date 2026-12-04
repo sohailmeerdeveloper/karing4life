@@ -7,7 +7,7 @@ const Ctx = createContext(null);
 let signedOutAt = 0;
 export const justSignedOut = () => Date.now() - signedOutAt < 10000;
 
-export const ROLE_ORDER = ['family', 'caregiver', 'agency', 'admin'];
+export const ROLE_ORDER = ['family', 'socialworker', 'caregiver', 'agency', 'admin'];
 
 /** Session + the member's profile rows. `ready` turns true once we know if someone is signed in. */
 export function AuthProvider({ children }) {
@@ -22,13 +22,14 @@ export function AuthProvider({ children }) {
     const { data: p } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
     if (!p) { setProfile(null); return; }
     const roles = p.roles || [];
-    const [cg, fam, ag] = await Promise.all([
+    const [cg, fam, ag, sw] = await Promise.all([
       roles.includes('caregiver') ? supabase.from('caregiver_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
       roles.includes('family') ? supabase.from('family_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
       roles.includes('agency') ? supabase.from('agency_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
+      roles.includes('socialworker') ? supabase.from('social_worker_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
     ]);
     setProfile(p);
-    setExtra({ caregiver: cg.data, family: fam.data, agency: ag.data });
+    setExtra({ caregiver: cg.data, family: fam.data, agency: ag.data, socialworker: sw.data });
     supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(() => {});
   }, []);
 

@@ -6,7 +6,7 @@ import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
 import { Avatar, Badge, Btn, Card, Empty, IconBtn, PageHead, PIcon, Skel, TrashBtn, confirm, fmtDate, regionName, timeAgo } from '../ui.jsx';
 
-export const ROLE_BADGE = { caregiver: 'Caregiver', family: 'Family', agency: 'Agency', admin: 'Admin' };
+export const ROLE_BADGE = { caregiver: 'Caregiver', family: 'Family', socialworker: 'Social worker', agency: 'Agency', admin: 'Admin' };
 const VER = { verified: ['Verified', 'ok'], pending: ['In review', 'warn'], rejected: ['Rejected', 'danger'], unverified: ['Not verified', 'muted'] };
 
 export async function setUserStatus(u, next) {

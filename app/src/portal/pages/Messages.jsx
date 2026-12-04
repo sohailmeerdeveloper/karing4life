@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal, isUnread, otherOf } from '../context.jsx';
+import { isRequester } from '../nav.js';
 import { Avatar, Btn, Empty, IconBtn, Modal, PIcon, Field, confirm, fmtDate, shortName, timeAgo } from '../ui.jsx';
 
-const ROLE_NAME = { caregiver: 'Caregiver', family: 'Family', agency: 'Agency' };
+const ROLE_NAME = { caregiver: 'Caregiver', family: 'Family', agency: 'Agency', socialworker: 'Social worker' };
 
 /** Loads display info for a set of member ids: name, avatar, agency business name.
     member_cards() only returns people you have a reason to see, and gives families as
@@ -23,7 +24,7 @@ export async function loadMembers(ids) {
   (ags || []).forEach((a) => { if (out[a.user_id]) out[a.user_id].agency = a; });
   return out;
 }
-const ROLE_FALLBACK = { caregiver: 'Caregiver', family: 'Family', agency: 'Agency' };
+const ROLE_FALLBACK = ROLE_NAME;
 /** How a member is named in a given role: agencies by business, families as "First L.",
     caregivers in full. Never "Member": if the card hasn't loaded, say what they are. */
 export const memberName = (m, role) => (role === 'agency' ? m?.agency?.business_name || m?.full_name
@@ -31,7 +32,7 @@ export const memberName = (m, role) => (role === 'agency' ? m?.agency?.business_
   : m?.full_name || m?.short_name) || ROLE_FALLBACK[role] || 'Member';
 const display = memberName;
 /** Town shown next to a member: never a family's home town (their post shows its own town). */
-const memberTown = (m, role) => (role === 'family' ? '' : m?.town || '');
+const memberTown = (m, role) => (role === 'family' || role === 'socialworker' ? '' : m?.town || '');
 
 /** Turns http(s) links and www. addresses in a message into safe links; everything else stays text. */
 function Linkified({ text }) {
@@ -231,12 +232,12 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
         <IconBtn icon="flag" label="Report" onClick={() => setReport(true)} />
         <IconBtn icon="ban" tone={isBlocked ? 'success' : 'danger'} label={isBlocked ? 'Unblock' : 'Block'} onClick={toggleBlock} tipPos="left" />
       </div>
-      {(post || role === 'family') && (
+      {(post || isRequester(role)) && (
         <div className="chat-ctx">
           <PIcon name={post ? 'list' : 'info'} />
           <span>
             {post ? <>About: <Link to={postLink}><strong>{post.title}</strong></Link></> : null}
-            {role === 'family' && (conv.counted ? <> · Used 1 of your contacts</> : conv.user_a !== me ? <> · Free: the caregiver reached out first</> : null)}
+            {isRequester(role) && (conv.counted ? <> · Used 1 of your contacts</> : conv.user_a !== me ? <> · Free: the caregiver reached out first</> : null)}
           </span>
         </div>
       )}

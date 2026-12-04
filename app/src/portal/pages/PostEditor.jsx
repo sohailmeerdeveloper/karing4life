@@ -10,12 +10,13 @@ import { cooldownHint, lastFamilyPost, nextFreePost } from './MyPosts.jsx';
 import { postState } from '../PostCard.jsx';
 import { SKILLED, NONSKILLED, RECIPIENTS, DURATIONS } from '../caregiver.jsx';
 import { REGIONS, GROUPS } from '../../data/data.js';
+import { swReady } from '../nav.js';
 
 const BLANK = { title: '', body: '', region_key: '', town: '', care_types: [], recipient: 'Adult', duration: 'Long-term', schedule: {}, hours_per_week: '', start_date: '', pay_range: '' };
 
 export default function PostEditor() {
   const { id } = useParams();
-  const { profile } = useAuth();
+  const { profile, extra } = useAuth();
   const { me, role, base, price } = usePortal();
   const navigate = useNavigate();
   const isAgency = role === 'agency';
@@ -29,9 +30,9 @@ export default function PostEditor() {
     const post = id ? await q(supabase.from('posts').select('*').eq('id', id).eq('author_id', me).maybeSingle()) : null;
     // a family can post once every N days: check before they fill the form in
     // (the post log keeps deleted requests counting toward the cooldown)
-    const mine = !id && !isAgency ? [...await q(supabase.from('posts').select('kind,status,created_at,expires_at').eq('author_id', me).eq('kind', 'family')), ...await lastFamilyPost(me)] : [];
+    const mine = !id && !isAgency ? [...await q(supabase.from('posts').select('kind,status,created_at,expires_at').eq('author_id', me).eq('kind', role)), ...await lastFamilyPost(me, role)] : [];
     return { regions, post, mine };
-  }, [id, me]);
+  }, [id, me, role]);
 
   useEffect(() => {
     if (!data) return;
@@ -41,6 +42,15 @@ export default function PostEditor() {
   }, [data, profile, isAgency]);
 
   if (loading || !v) return <Skel h={300} n={1} />;
+  const isSw = role === 'socialworker';
+  if (isSw && !id && !swReady(extra.socialworker)) return (
+    <>
+      <PageHead back={[path, 'Care requests']} title="Post a care request" />
+      <Card><Empty icon="shieldCheck" title={`Upload your ${extra.socialworker?.credential === 'LCSW' ? 'license to practice' : 'college degree'} first`}
+        body="Social workers can post care requests once their degree (MSW) or license (LCSW) is uploaded. It takes a minute, and you can post right after."
+        action={<Btn to={base + '/verification'} icon="upload" variant="accent">Upload credential</Btn>} /></Card>
+    </>
+  );
   const cooldown = !id && !isAgency ? nextFreePost(data.mine, price('family_post_cooldown_days', 14)) : null;
   if (cooldown) return (
     <>
@@ -88,8 +98,8 @@ export default function PostEditor() {
 
   return (
     <>
-      <PageHead back={[path, isAgency ? 'Job posts' : 'My requests']} title={editing ? 'Edit post' : isAgency ? 'Post a job' : 'Post a care request'}
-        sub={isAgency ? 'Describe the role. Caregivers in the region get notified.' : 'Describe what you need. Your address is never shown, only your town and region.'} />
+      <PageHead back={[path, isAgency ? 'Job posts' : isSw ? 'Care requests' : 'My requests']} title={editing ? 'Edit post' : isAgency ? 'Post a job' : 'Post a care request'}
+        sub={isAgency ? 'Describe the role. Caregivers in the region get notified.' : isSw ? 'Describe the care a family you’re helping needs. Use the town and region where care happens; leave out the family’s name and address.' : 'Describe what you need. Your address is never shown, only your town and region.'} />
       {editing && !isAgency && (
         <Notice tone={data.post.edit_count + 1 >= flagAfter ? 'warn' : undefined} icon="info">
           {data.post.edit_count + 1 >= flagAfter ? <>This will be edit #{data.post.edit_count + 1}. Posts edited {flagAfter}+ times get a quick review by our team (it stays visible).</> : <>You can edit while the request is open. The region can’t be changed.</>}
@@ -99,7 +109,7 @@ export default function PostEditor() {
         <div className="stack">
           <Card title="The basics" icon="pen">
             <div className="pf">
-              <Field label="Title" error={errs.title} hint={isAgency ? 'e.g. “Weekend HHA in Westchester”' : 'e.g. “Afternoon companion for my mother, 81”'}>{(fid) => <input id={fid} className="pin" maxLength={120} value={v.title} onChange={(e) => set({ title: e.target.value })} aria-invalid={!!errs.title} autoFocus={window.matchMedia('(pointer: fine)').matches} />}</Field>
+              <Field label="Title" error={errs.title} hint={isAgency ? 'e.g. “Weekend HHA in Westchester”' : isSw ? 'e.g. “Afternoon companion for an 81-year-old client”' : 'e.g. “Afternoon companion for my mother, 81”'}>{(fid) => <input id={fid} className="pin" maxLength={120} value={v.title} onChange={(e) => set({ title: e.target.value })} aria-invalid={!!errs.title} autoFocus={window.matchMedia('(pointer: fine)').matches} />}</Field>
               <Field label="Details" error={errs.body} hint={isAgency ? 'Duties, required license or certification, shift pattern, experience and benefits. No phone numbers or emails.' : 'Routine, personality, pets, languages, anything that helps. No phone numbers or medical records.'}>{(fid) => (
                 <><textarea id={fid} className="pta" style={{ minHeight: 160 }} maxLength={3000} value={v.body} onChange={(e) => set({ body: e.target.value })} aria-invalid={!!errs.body} /><div className="counter">{v.body.length} / 3000</div></>
               )}</Field>

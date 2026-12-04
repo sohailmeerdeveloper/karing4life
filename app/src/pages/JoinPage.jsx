@@ -30,7 +30,7 @@ function fieldError(el) {
 /** Inline error under a field; screen readers hear it through aria-describedby. */
 const FieldErr = ({ id, errs }) => (errs[id] ? <div className="field-err" id={id + '-err'}>{errs[id]}</div> : null);
 
-const NEXT = { family: 'Next you’ll write your first care request.', caregiver: 'Next you’ll upload your license or ID for review.', agency: 'Next we’ll review your EIN, website and contact.' };
+const NEXT = { socialworker: 'Next you’ll upload your degree or license.', family: 'Next you’ll write your first care request.', caregiver: 'Next you’ll upload your license or ID for review.', agency: 'Next we’ll review your EIN, website and contact.' };
 
 export default function JoinPage() {
   useTitle('Join · Karing4Life');
@@ -83,7 +83,7 @@ export default function JoinPage() {
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
       email: val('jEmail'), password: form.querySelector('#jPw').value,
-      options: { emailRedirectTo: window.location.origin + '/portal', data: { role, full_name: val('jName'), business_name: val('aBiz') } },
+      options: { emailRedirectTo: window.location.origin + '/portal', data: { role, full_name: val('jName'), business_name: val('aBiz'), credential: val('sCred'), organization: val('sOrg') } },
     });
     setBusy(false);
     if (error) { toast.error('Couldn’t create your account', errText(error)); return; }
@@ -109,6 +109,14 @@ export default function JoinPage() {
             <span className="ro-card">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-heart" /></svg></span>
               <span><strong>Family</strong><span>Find care for someone you love. Free.</span></span>
+              <span className="ro-radio" aria-hidden="true" />
+            </span>
+          </label>
+          <label className="role-opt">
+            <input type="radio" name="role" value="socialworker" checked={role === 'socialworker'} onChange={() => setRole('socialworker')} />
+            <span className="ro-card">
+              <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-users" /></svg></span>
+              <span><strong>Social worker</strong><span>MSW or LCSW finding care for families. Free.</span></span>
               <span className="ro-radio" aria-hidden="true" />
             </span>
           </label>
@@ -168,6 +176,22 @@ export default function JoinPage() {
                 <div className="field">
                   <label htmlFor="fDur">Duration</label>
                   <select className="select" id="fDur"><option>Long-term</option><option>Short-term (up to a few months)</option><option>Fill-in (a shift or a few days)</option></select>
+                </div>
+              </div>
+              )}
+              {role === 'socialworker' && (
+              <div className="role-fields active" data-role="socialworker">
+                <div className="fieldset-title">Your credential</div>
+                <div className="field">
+                  <label htmlFor="sCred">Credential</label>
+                  <select className="select" id="sCred" defaultValue="MSW">
+                    <option value="MSW">MSW (Master of Social Work)</option>
+                    <option value="LCSW">LCSW (Licensed Clinical Social Worker)</option>
+                  </select>
+                </div>
+                <div className="field"><label htmlFor="sOrg">Organization <span className="muted" style={{ fontWeight: '500' }}>(optional)</span></label><input className="input" id="sOrg" autoComplete="organization" maxLength="140" /></div>
+                <div className="field full">
+                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>After sign-up you’ll upload a copy of your college degree (MSW) or your license to practice (LCSW). You can post and contact caregivers once it’s uploaded.</div>
                 </div>
               </div>
               )}

@@ -6,6 +6,7 @@ import { useAsync } from '../../lib/useAsync.js';
 import { usePortal } from '../context.jsx';
 import { Badge, Btn, Card, Empty, Notice, PageHead, Progress, Skel, Stat, daysLeft, fmtDate, money, regionName } from '../ui.jsx';
 import Checkout from '../Checkout.jsx';
+import { isRequester } from '../nav.js';
 
 export function PaymentTable({ rows }) {
   if (!rows.length) return <Empty icon="receipt" title="No payments yet" body="Receipts appear here after each charge." />;
@@ -31,6 +32,7 @@ export default function Billing() {
   const { me, role, base, price } = usePortal();
   const [params] = useSearchParams();
   const [checkout, setCheckout] = useState(null);
+  const req = isRequester(role);   // families and social workers: contact packs, no regions
   const plan = role === 'agency' ? 'agency' : 'caregiver';
   const each = role === 'agency' ? price('agency_region_price', 49.99) : price('caregiver_region_price', 8.99);
   const packPrice = price('contact_pack_price', 8.99), packSize = price('contact_pack_size', 10);
@@ -38,11 +40,11 @@ export default function Billing() {
   const { data, loading } = useAsync(async () => {
     const [pays, subs, posts, quotas] = await Promise.all([
       q(supabase.from('payments').select('*').eq('user_id', me).order('created_at', { ascending: false }).limit(100)),
-      role === 'family' ? [] : q(supabase.from('region_subscriptions').select('*').eq('user_id', me).eq('plan', plan).neq('status', 'canceled')),
-      role === 'family' ? q(supabase.from('posts').select('id,title,status,expires_at').eq('author_id', me).eq('kind', 'family').order('created_at', { ascending: false })) : [],
-      role === 'family' ? q(supabase.from('contact_quotas').select('*').eq('family_id', me)) : [],
+      req ? [] : q(supabase.from('region_subscriptions').select('*').eq('user_id', me).eq('plan', plan).neq('status', 'canceled')),
+      req ? q(supabase.from('posts').select('id,title,status,expires_at').eq('author_id', me).eq('kind', role).order('created_at', { ascending: false })) : [],
+      req ? q(supabase.from('contact_quotas').select('*').eq('family_id', me)) : [],
     ]);
-    const forRole = pays.filter((p) => (role === 'family' ? p.kind === 'contact_pack' : p.kind === 'subscription' && (role === 'agency' ? /Agency/i.test(p.description) : !/Agency/i.test(p.description))));
+    const forRole = pays.filter((p) => (req ? p.kind === 'contact_pack' : p.kind === 'subscription' && (role === 'agency' ? /Agency/i.test(p.description) : !/Agency/i.test(p.description))));
     return { pays: forRole, subs, posts, quotas: Object.fromEntries(quotas.map((x) => [x.post_id, x])) };
   }, [me, role]);
 
@@ -54,11 +56,11 @@ export default function Billing() {
 
   return (
     <>
-      <PageHead title={role === 'family' ? 'Contacts & billing' : 'Billing'}
-        sub={role === 'family' ? `Karing4Life is free for families. If you need to reach more than 10 caregivers on a request, add ${packSize} more for $${packPrice}.` : role === 'agency' ? `Agency Access is $${each} a month per region, billed together.` : `Region Access is $${each} a month per region, after a 14-day free trial.`}
-        actions={role !== 'family' && <Btn variant="ghost" icon="external" onClick={() => setCheckout({ portal: true })}>Manage payment method</Btn>} />
+      <PageHead title={req ? 'Contacts & billing' : 'Billing'}
+        sub={role === 'socialworker' ? `Karing4Life is free for social workers. If you need to reach more than 10 caregivers on a request, add ${packSize} more for $${packPrice}.` : req ? `Karing4Life is free for families. If you need to reach more than 10 caregivers on a request, add ${packSize} more for $${packPrice}.` : role === 'agency' ? `Agency Access is $${each} a month per region, billed together.` : `Region Access is $${each} a month per region, after a 14-day free trial.`}
+        actions={!req && <Btn variant="ghost" icon="external" onClick={() => setCheckout({ portal: true })}>Manage payment method</Btn>} />
 
-      {role !== 'family' && (
+      {!req && (
         <div className="stats n3">
           <Stat icon="map" label="Active regions" value={loading ? '…' : data.subs.length} to={base + '/regions'} />
           <Stat icon="dollar" label="Monthly total" value={loading ? '…' : '$' + monthly.toFixed(2)} tone="sand"
@@ -71,7 +73,7 @@ export default function Billing() {
 
       <div className="grid-main">
         <div className="stack">
-          {role === 'family' && (
+          {req && (
             <Card title="Contacts per request" icon="users">
               {loading ? <Skel h={60} n={2} /> : !data.posts.length ? <Empty icon="list" title="No requests yet" body="Each request comes with 10 free contacts." action={<Btn variant="accent" icon="plus" to={base + '/requests/new'}>Post a request</Btn>} /> : (
                 <div className="stack-sm">{data.posts.map((p) => {
@@ -92,7 +94,7 @@ export default function Billing() {
               )}
             </Card>
           )}
-          {role !== 'family' && (
+          {!req && (
             <Card title="Your subscriptions" icon="card" action={<Btn size="sm" variant="ghost" icon="map" to={base + '/regions'}>Change regions</Btn>}>
               {loading ? <Skel h={50} n={2} /> : !data.subs.length ? (
                 <Empty icon="map" title="No paid regions" body={role === 'caregiver' && trial > 0 ? 'You’re on the free trial. Subscribe before it ends to keep posts unlocked.' : 'Subscribe to a region to unlock it.'} action={<Btn variant="accent" icon="card" to={base + '/regions'}>Choose regions</Btn>} />
@@ -119,7 +121,7 @@ export default function Billing() {
         <div className="stack">
           <Card title="How billing works" icon="info">
             <ul className="small" style={{ margin: 0, paddingLeft: 18, color: 'var(--ink-2)', display: 'grid', gap: 8 }}>
-              {role === 'family' ? (<>
+              {req ? (<>
                 <li>Posting and messaging are free.</li>
                 <li>Each request includes {price('free_contacts_per_post', 10)} free contacts.</li>
                 <li>A contact pack adds {packSize} more for ${packPrice}, one time.</li>

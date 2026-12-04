@@ -2,6 +2,7 @@
 export const ROLE_META = {
   caregiver: { label: 'Caregiver', title: 'Caregiver portal', icon: 'steth' },
   family: { label: 'Family', title: 'Family portal', icon: 'heart' },
+  socialworker: { label: 'Social worker', title: 'Social worker portal', icon: 'users' },
   agency: { label: 'Agency', title: 'Agency portal', icon: 'building' },
   admin: { label: 'Admin', title: 'Admin console', icon: 'shield' },
 };
@@ -23,6 +24,15 @@ export const NAV = {
     { to: 'messages', label: 'Messages', icon: 'msg', tab: 'Inbox', badge: 'messages', tip: 'Private chats with caregivers' },
     { to: 'saved', label: 'Saved caregivers', icon: 'bookmark', tip: 'Caregivers you bookmarked' },
     { to: 'verification', label: 'Verification', icon: 'shieldCheck', tip: 'Verify your identity (optional, builds trust)' },
+    { to: 'billing', label: 'Contacts & billing', icon: 'card', tip: 'Extra contact packs and receipts' },
+  ],
+  socialworker: [
+    { to: '', label: 'Dashboard', icon: 'grid', tab: 'Home', tip: 'Your overview: requests, messages and contacts left' },
+    { to: 'requests', label: 'Care requests', icon: 'list', tab: 'Requests', tip: 'Care requests you posted for the families you help' },
+    { to: 'find', label: 'Find a caregiver', icon: 'search', tab: 'Find', tip: 'Search caregivers by care type, region and schedule' },
+    { to: 'messages', label: 'Messages', icon: 'msg', tab: 'Inbox', badge: 'messages', tip: 'Private chats with caregivers' },
+    { to: 'saved', label: 'Saved caregivers', icon: 'bookmark', tip: 'Caregivers you bookmarked' },
+    { to: 'verification', label: 'Credentials', icon: 'shieldCheck', tip: 'Your MSW degree or LCSW license (required)' },
     { to: 'billing', label: 'Contacts & billing', icon: 'card', tip: 'Extra contact packs and receipts' },
   ],
   agency: [
@@ -56,3 +66,13 @@ export const FOOT = [
   { to: 'settings', label: 'Settings', icon: 'settings' },
   { to: 'help', label: 'Help & guide', icon: 'help' },
 ];
+
+/** Roles that post care requests and contact caregivers (10 free contacts per request). */
+export const REQUESTER_ROLES = ['family', 'socialworker'];
+export const isRequester = (role) => REQUESTER_ROLES.includes(role);
+/** A post is a care request (not an agency job) when a family or social worker wrote it. */
+export const isCareRequest = (p) => !!p && p.kind !== 'agency';
+/** Social workers must upload their degree (MSW) or license (LCSW) before posting or contacting. */
+export const swDoc = (credential) => (credential === 'LCSW' ? 'license' : 'degree');
+export const SW_CRED = { MSW: 'MSW (Master of Social Work)', LCSW: 'LCSW (Licensed Clinical Social Worker)' };
+export const swReady = (sw) => ['pending', 'verified'].includes(sw?.verification);

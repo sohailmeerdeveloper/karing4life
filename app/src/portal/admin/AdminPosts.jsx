@@ -61,7 +61,7 @@ export default function AdminPosts() {
               const [st, tone] = postState(p);
               return (
                 <tr key={p.id} className="clickable" onClick={() => setView(p)}>
-                  <td className="first" style={{ maxWidth: 340 }}><strong className="trunc" style={{ display: 'block' }}>{p.title}</strong><span className="small muted">{p.kind === 'family' ? 'Care request' : 'Job'}{p.edit_count ? ` · edited ${p.edit_count}×` : ''}</span></td>
+                  <td className="first" style={{ maxWidth: 340 }}><strong className="trunc" style={{ display: 'block' }}>{p.title}</strong><span className="small muted">{p.kind === 'agency' ? 'Job' : p.kind === 'socialworker' ? 'Care request · social worker' : 'Care request'}{p.edit_count ? ` · edited ${p.edit_count}×` : ''}</span></td>
                   <td data-l="Author" onClick={(e) => e.stopPropagation()}><Link to={base + '/users/' + p.author_id}>{author(p) || '—'}</Link></td>
                   <td data-l="Region">{regionName(p.region_key)}</td>
                   <td data-l="Status"><div className="tags"><Badge tone={tone}>{st}</Badge>{p.flagged && p.status !== 'hidden' && <Badge tone="warn" icon="flag">Flagged</Badge>}</div></td>

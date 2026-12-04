@@ -81,7 +81,8 @@ async function seed() {
 
   // ---- demo login: every portal, one email + password ----
   const demo = await makeUser(DEMO_EMAIL, DEMO_PASSWORD, { role: 'family', full_name: 'Jordan Avery' });
-  ok(await sb.from('profiles').update({ roles: ['caregiver', 'family', 'agency', 'admin'], town: 'Huntington', region_key: 'suffolk', onboarded: true, last_seen_at: ago(0) }).eq('id', demo), 'demo roles');
+  ok(await sb.from('profiles').update({ roles: ['caregiver', 'family', 'socialworker', 'agency', 'admin'], town: 'Huntington', region_key: 'suffolk', onboarded: true, last_seen_at: ago(0) }).eq('id', demo), 'demo roles');
+  ok(await sb.from('social_worker_profiles').upsert({ user_id: demo, credential: 'LCSW', organization: 'Demo Family Services' }), 'demo social worker');
   ok(await sb.from('family_profiles').update({ address: '12 Elm Street', zip: '11743', care_for: 'My mother, 81' }).eq('user_id', demo), 'demo family');
   ok(await sb.from('caregiver_profiles').upsert({
     user_id: demo, headline: 'Compassionate RN for seniors and post-surgical care', bio: 'Registered nurse with 9 years in home health and hospice. I focus on medication management, wound care and keeping families in the loop.',

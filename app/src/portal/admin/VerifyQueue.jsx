@@ -17,19 +17,21 @@ export default function VerifyQueue() {
   const { data, loading, reload } = useAsync(async () => {
     const docs = await q(supabase.from('verification_documents').select('*').eq('status', tab).order('created_at', { ascending: tab === 'pending' }).limit(300));
     const ids = [...new Set(docs.map((d) => d.user_id))];
-    const [ps, cgs, ags] = ids.length ? await Promise.all([
+    const [ps, cgs, ags, sws] = ids.length ? await Promise.all([
       q(supabase.from('profiles').select('id,full_name,avatar_url,roles,town').in('id', ids)),
       q(supabase.from('caregiver_profiles').select('user_id,credential,license_number,license_expires').in('user_id', ids)),
       q(supabase.from('agency_profiles').select('user_id,business_name,ein,website').in('user_id', ids)),
-    ]) : [[], [], []];
+      q(supabase.from('social_worker_profiles').select('user_id,credential,license_number,organization').in('user_id', ids)),
+    ]) : [[], [], [], []];
     const by = Object.fromEntries(ps.map((p) => [p.id, { p, docs: [] }]));
     cgs.forEach((c) => { if (by[c.user_id]) by[c.user_id].cg = c; });
     ags.forEach((a) => { if (by[a.user_id]) by[a.user_id].ag = a; });
+    sws.forEach((s) => { if (by[s.user_id]) by[s.user_id].sw = s; });
     docs.forEach((d) => by[d.user_id]?.docs.push(d));
     return Object.values(by).filter((x) => x.docs.length);
   }, [tab]);
 
-  const kindOf = (m) => (m.cg ? 'caregiver' : m.ag ? 'agency' : 'family');
+  const kindOf = (m) => (m.cg ? 'caregiver' : m.ag ? 'agency' : m.sw ? 'socialworker' : 'family');
   const decide = async (m, decision, note) => {
     setBusy(m.p.id + decision);
     const { error } = await supabase.rpc('admin_verify', { uid: m.p.id, p_kind: kindOf(m), p_decision: decision, p_note: note || null });
@@ -51,17 +53,20 @@ export default function VerifyQueue() {
             <div className="flex between flex-wrap" style={{ marginBottom: 14, alignItems: 'flex-start' }}>
               <Link to={base + '/users/' + m.p.id} className="flex" style={{ color: 'inherit' }}>
                 <Avatar name={m.ag?.business_name || m.p.full_name} url={m.p.avatar_url} />
-                <div><strong>{m.ag?.business_name || m.p.full_name}</strong><div className="small muted">{m.p.roles.filter((r) => r !== 'admin').map((r) => ROLE_BADGE[r]).join(' · ')}{m.cg?.credential ? ' · ' + m.cg.credential : ''}{m.p.town ? ' · ' + m.p.town : ''}</div></div>
+                <div><strong>{m.ag?.business_name || m.p.full_name}</strong><div className="small muted">{m.p.roles.filter((r) => r !== 'admin').map((r) => ROLE_BADGE[r]).join(' · ')}{m.cg?.credential ? ' · ' + m.cg.credential : ''}{m.sw ? ' · ' + m.sw.credential : ''}{m.p.town ? ' · ' + m.p.town : ''}</div></div>
               </Link>
               {tab === 'pending' && <div className="flex">
                 <Btn size="sm" variant="soft-danger" icon="x" onClick={() => setReject({ m, note: '' })}>Reject</Btn>
                 <Btn size="sm" variant="success" icon="check" loading={busy === m.p.id + 'verified'} onClick={() => decide(m, 'verified')}>Approve</Btn>
               </div>}
             </div>
-            {(m.cg?.license_number || m.cg?.license_expires || m.ag) && (
+            {(m.cg?.license_number || m.cg?.license_expires || m.ag || m.sw) && (
               <div className="tags" style={{ marginBottom: 12 }}>
                 {m.cg?.license_number && <span className="tag-s">License #{m.cg.license_number}</span>}
                 {m.cg?.license_expires && <span className="tag-s">Expires {new Date(m.cg.license_expires + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>}
+                {m.sw && <span className="tag-s">{m.sw.credential === 'LCSW' ? 'LCSW: check the license to practice' : 'MSW: check the college degree'}</span>}
+                {m.sw?.license_number && <span className="tag-s">License #{m.sw.license_number}</span>}
+                {m.sw?.organization && <span className="tag-s">{m.sw.organization}</span>}
                 {m.ag?.ein && <span className="tag-s">EIN {m.ag.ein}</span>}
                 {m.ag?.website && <a className="tag-s" href={m.ag.website} target="_blank" rel="noreferrer noopener">{m.ag.website}</a>}
               </div>

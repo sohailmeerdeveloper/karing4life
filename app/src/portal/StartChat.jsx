@@ -4,10 +4,11 @@ import { supabase, errText, isQuotaError } from '../lib/supabase.js';
 import { toast } from '../lib/toast.jsx';
 import { usePortal } from './context.jsx';
 import { Btn, Field, Modal, Notice, Progress, Avatar } from './ui.jsx';
+import { isRequester } from './nav.js';
 
 /**
  * "Send a message" dialog that opens a conversation through the start_conversation rule:
- *  family → picks one of their open requests (uses 1 of its contacts)
+ *  family / social worker → picks one of their open requests (uses 1 of its contacts)
  *  caregiver → replying to a post (free)
  *  agency → unlimited in their regions
  */
@@ -27,9 +28,9 @@ export default function StartChat({ open, onClose, other, postId }) {
     setQuotaHit(false);
     supabase.from('conversations').select('id').or(`and(user_a.eq.${me},role_a.eq.${role},user_b.eq.${other.id}),and(user_b.eq.${me},role_b.eq.${role},user_a.eq.${other.id})`).maybeSingle()
       .then(({ data }) => setExisting(data?.id || null));
-    if (role !== 'family') return;
+    if (!isRequester(role)) return;
     Promise.all([
-      supabase.from('posts').select('id,title,expires_at,status').eq('author_id', me).eq('kind', 'family').eq('status', 'open').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
+      supabase.from('posts').select('id,title,expires_at,status').eq('author_id', me).eq('kind', role).eq('status', 'open').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
       supabase.from('contact_quotas').select('*').eq('family_id', me),
     ]).then(([{ data: ps }, { data: qs }]) => {
       setPosts(ps || []);
@@ -56,7 +57,7 @@ export default function StartChat({ open, onClose, other, postId }) {
     navigate(base + '/messages/' + data);
   };
 
-  const noPost = role === 'family' && !existing && posts && posts.length === 0;
+  const noPost = isRequester(role) && !existing && posts && posts.length === 0;
   return (
     <Modal open={open} onClose={onClose} title="Send a message" icon="msg"
       footer={<>
@@ -68,7 +69,7 @@ export default function StartChat({ open, onClose, other, postId }) {
       <div className="pf">
         <div className="flex"><Avatar name={other.name} url={other.avatar} /><div><strong>{other.name}</strong><div className="small muted">{other.sub}</div></div></div>
         {existing && <Notice icon="msg">You already have a conversation with {other.name.split(' ')[0]}. This message is added to it and doesn’t use a contact.</Notice>}
-        {role === 'family' && !existing && (noPost
+        {isRequester(role) && !existing && (noPost
           ? <Notice tone="warn" icon="list">To reach out to caregivers, first post a care request. Each request includes 10 free contacts.</Notice>
           : posts && (<>
             <Field label="Which request is this about?" hint="Each request lets you contact 10 caregivers for free.">{(id) => (
