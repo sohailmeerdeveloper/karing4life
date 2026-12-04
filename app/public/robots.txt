@@ -1,6 +1,8 @@
+# Karing4Life — public marketing pages are crawlable; account areas are not.
 User-agent: *
 Allow: /
-Disallow: /portal/
+Disallow: /portal
 Disallow: /reset-password
+Disallow: /api/
 
 Sitemap: https://www.karing4life.com/sitemap.xml
