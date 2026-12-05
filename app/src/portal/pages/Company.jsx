@@ -4,7 +4,7 @@ import { supabase, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
 import { Avatar, Btn, Card, Field, PageHead, Verified, confirm } from '../ui.jsx';
-import { uploadAvatar } from './Settings.jsx';
+import { uploadAvatar, pruneAvatars } from './Settings.jsx';
 
 export const AGENCY_TYPES = ['Home care agency', 'Nursing home', 'Assisted living facility', 'Hospital or clinic', 'Staffing agency', 'Other facility'];
 
@@ -34,7 +34,7 @@ export function validateCompany(v) {
 const FIELDS = ['business_name', 'agency_type', 'ein', 'website', 'contact_name', 'about'];
 
 export default function Company() {
-  const { extra, refresh } = useAuth();
+  const { profile, extra, refresh } = useAuth();
   const { me } = usePortal();
   const [v, setV] = useState(extra.agency || {});
   const [errs, setErrs] = useState({});
@@ -59,13 +59,13 @@ export default function Company() {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
     setBusy('logo');
-    try { const url = await uploadAvatar(me, f); await supabase.from('agency_profiles').update({ logo_url: url }).eq('user_id', me); await refresh(); toast('Logo updated'); }
+    try { const url = await uploadAvatar(me, f); await supabase.from('agency_profiles').update({ logo_url: url }).eq('user_id', me); pruneAvatars(me, [url, profile?.avatar_url]).catch(() => {}); await refresh(); toast('Logo updated'); }
     catch (err) { toast.error('Upload failed', errText(err)); }
     setBusy('');
   };
   const removeLogo = async () => {
     if (!(await confirm({ title: 'Remove your logo?', confirm: 'Remove logo' }))) return;
-    await supabase.from('agency_profiles').update({ logo_url: null }).eq('user_id', me); await refresh(); toast('Logo removed');
+    await supabase.from('agency_profiles').update({ logo_url: null }).eq('user_id', me); pruneAvatars(me, [profile?.avatar_url]).catch(() => {}); await refresh(); toast('Logo removed');
   };
 
   return (
@@ -85,7 +85,7 @@ export default function Company() {
                 {extra.agency?.logo_url && <Btn size="sm" variant="soft-danger" onClick={removeLogo}>Remove</Btn>}
               </div>
             </div>
-            <p className="small muted" style={{ marginTop: 12 }}>Square PNG or JPG, up to 3 MB.</p>
+            <p className="small muted" style={{ marginTop: 12 }}>Square PNG, JPG or WebP works best. We resize it for you.</p>
           </Card>
         </div>
       </div>

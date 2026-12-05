@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, q, errText } from '../../lib/supabase.js';
+import { listConversations } from '../../lib/chat.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal, otherOf } from '../context.jsx';
@@ -22,9 +23,9 @@ export default function PostView() {
     const post = await q(supabase.from('posts').select('*').eq('id', id).maybeSingle());
     if (!post) return null;
     if (own && post.author_id !== me) return null;
-    const convs = await q(own
-      ? supabase.from('conversations').select('*').eq('post_id', id).or(`user_a.eq.${me},user_b.eq.${me}`).order('last_message_at', { ascending: false })
-      : supabase.from('conversations').select('id').eq('post_id', id).eq('user_a', me).eq('role_a', 'caregiver'));
+    const convs = own
+      ? (await listConversations(null, 500)).filter((c) => c.post_id === id)
+      : await q(supabase.from('conversations').select('id').eq('post_id', id).eq('user_a', me).eq('role_a', 'caregiver'));
     const quota = own && post.kind !== 'agency' ? (await supabase.from('contact_quotas').select('*').eq('post_id', id).maybeSingle()).data : null;
     const members = await loadMembers([post.author_id, ...convs.map((c) => otherOf(c, me).id)]);
     return { post, convs, quota, members };

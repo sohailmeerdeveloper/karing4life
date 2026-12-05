@@ -7,6 +7,15 @@ const Ctx = createContext(null);
 let signedOutAt = 0;
 export const justSignedOut = () => Date.now() - signedOutAt < 10000;
 
+/* One-time welcome email (api/welcome.js). Asked for once per page load, only when the address
+   is confirmed and the profile says it hasn't gone out yet; the server double-checks both. */
+const welcomeAsked = new Set();
+function askWelcome(s, p) {
+  if (!s?.access_token || !s.user?.email_confirmed_at || p.welcome_sent_at || welcomeAsked.has(s.user.id)) return;
+  welcomeAsked.add(s.user.id);
+  fetch('/api/welcome', { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token } }).catch(() => {});
+}
+
 export const ROLE_ORDER = ['family', 'socialworker', 'caregiver', 'agency', 'admin'];
 
 /** Session + the member's profile rows. `ready` turns true once we know if someone is signed in. */
@@ -29,6 +38,7 @@ export function AuthProvider({ children }) {
       roles.includes('socialworker') ? supabase.from('social_worker_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
     ]);
     setProfile(p);
+    askWelcome(s, p);
     setExtra({ caregiver: cg.data, family: fam.data, agency: ag.data, socialworker: sw.data });
     supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(() => {});
   }, []);

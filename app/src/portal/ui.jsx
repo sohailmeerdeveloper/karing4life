@@ -343,7 +343,7 @@ export function ConfirmHost() {
 }
 
 /* ---------------- file drop ---------------- */
-export function FileDrop({ accept, onFile, label = 'Upload a file', sub = 'PNG, JPG or PDF, up to 10 MB', busy }) {
+export function FileDrop({ accept, onFile, label = 'Upload a file', sub = 'Photo (PNG, JPG, WebP) or PDF up to 10 MB. Photos are resized for you.', busy }) {
   const [over, setOver] = useState(false);
   const input = useRef(null);
   const pick = (f) => { if (f) onFile(f); };

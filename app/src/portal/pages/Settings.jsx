@@ -6,18 +6,27 @@ import { RegionOptions } from '../../components/bits.jsx';
 import { Avatar, Btn, Card, Field, PageHead, Switch, confirm } from '../ui.jsx';
 import { usePortal } from '../context.jsx';
 import { SUPPORT_EMAIL } from '../../lib/config.js';
+import { compressImage, PRESETS } from '../../lib/media.js';
 
 export async function uploadAvatar(me, file) {
-  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error('Please choose a PNG, JPG or WebP image.');
-  if (file.size > 3 * 1024 * 1024) throw new Error('That image is over 3 MB. Please choose a smaller one.');
-  const path = `${me}/avatar-${Date.now()}.${file.type.split('/')[1].replace('jpeg', 'jpg')}`;
-  const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+  // shrink to 512 px WebP first (a phone photo goes from ~4 MB to ~40 KB)
+  const { blob, type, ext } = await compressImage(file, PRESETS.avatar);
+  const path = `${me}/avatar-${Date.now()}.${ext}`;
+  const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: type, cacheControl: '31536000' });
   if (error) throw error;
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 }
 
+/** Deletes this member's old photos/logos, keeping the ones still in use. */
+export async function pruneAvatars(me, keepUrls) {
+  const keep = new Set(keepUrls.filter(Boolean).map((u) => decodeURIComponent(u.split('/avatars/')[1] || '')));
+  const { data } = await supabase.storage.from('avatars').list(me, { limit: 100 });
+  const old = (data || []).map((f) => `${me}/${f.name}`).filter((p) => !keep.has(p));
+  if (old.length) await supabase.storage.from('avatars').remove(old);
+}
+
 export default function Settings() {
-  const { profile, user, refresh, signOut } = useAuth();
+  const { profile, user, extra, refresh, signOut } = useAuth();
   const { me, role } = usePortal();
   const [name, setName] = useState(profile?.full_name || '');
   const [town, setTown] = useState(profile?.town || '');
@@ -47,6 +56,7 @@ export default function Settings() {
     try {
       const url = await uploadAvatar(me, f);
       await supabase.from('profiles').update({ avatar_url: url }).eq('id', me);
+      pruneAvatars(me, [url, extra.agency?.logo_url]).catch(() => {});
       await refresh(); toast('Photo updated');
     } catch (err) { toast.error('Upload failed', errText(err)); }
     setBusy('');
