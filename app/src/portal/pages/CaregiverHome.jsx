@@ -8,6 +8,7 @@ import { Avatar, Btn, Card, Empty, Notice, PIcon, Progress, Skel, Stat, daysLeft
 import PostCard from '../PostCard.jsx';
 import { completeness } from '../caregiver.jsx';
 import { loadMembers, memberName } from './Messages.jsx';
+import { listConversations } from '../../lib/chat.js';
 
 export const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 export const first = (n = '') => n.split(' ')[0] || 'there';
@@ -30,8 +31,7 @@ export function RecentChats({ convs, members, me, base, empty }) {
 }
 
 export async function myConvs(me, role, limit = 5) {
-  const all = await q(supabase.from('conversations').select('*').or(`user_a.eq.${me},user_b.eq.${me}`).order('last_message_at', { ascending: false }).limit(60));
-  return all.filter((c) => (c.user_a === me ? c.role_a : c.role_b) === role).slice(0, limit);
+  return listConversations(role, limit);
 }
 
 export default function CaregiverHome() {

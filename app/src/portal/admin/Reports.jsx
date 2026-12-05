@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase, q, errText } from '../../lib/supabase.js';
+import { threadMessages } from '../../lib/chat.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
@@ -38,7 +39,9 @@ export default function Reports() {
     toast('Post hidden'); reload(true);
   };
   const openChat = async (r) => {
-    const msgs = await q(supabase.from('messages').select('*').eq('conversation_id', r.conversation_id).order('created_at').limit(200));
+    let msgs;
+    try { msgs = await threadMessages(r.conversation_id); }   // decrypted server-side; the read is logged
+    catch (e) { toast.error('Couldn’t open the conversation', errText(e)); return; }
     setChat({ r, msgs });
   };
   const name = (id) => data.members[id]?.agency?.business_name || data.members[id]?.full_name || 'Member';

@@ -7,6 +7,7 @@ import { usePortal } from '../context.jsx';
 import { Badge, Btn, Card, Field, FileDrop, Modal, Notice, PageHead, PIcon, Skel, TrashBtn, IconBtn, confirm, timeAgo } from '../ui.jsx';
 import { LICENSED } from '../caregiver.jsx';
 import { SW_CRED } from '../nav.js';
+import { prepareDocument } from '../../lib/media.js';
 
 export const DOC_LABEL = { gov_id: 'Government-issued ID', library_card: 'Library card', license: 'Professional license', reference: 'Reference', business: 'Business document (EIN letter)', degree: 'College degree' };
 const DOC_ICON = { gov_id: 'id', library_card: 'id', license: 'fileCheck', reference: 'users', business: 'building', degree: 'fileCheck' };
@@ -87,12 +88,12 @@ export function useVerificationDocs() {
     await refresh();
   };
   const upload = async (type, file) => {
-    if (!/^(image\/(png|jpe?g|webp)|application\/pdf)$/.test(file.type)) { toast.error('Unsupported file', 'Please upload a PNG, JPG, WebP or PDF.'); return; }
-    if (file.size > 10 * 1024 * 1024) { toast.error('File too large', 'The limit is 10 MB.'); return; }
     setBusy(type);
-    const ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
-    const path = `${me}/${type}-${Date.now()}.${ext}`;
-    const up = await supabase.storage.from('verification').upload(path, file, { contentType: file.type });
+    let prepared;
+    try { prepared = await prepareDocument(file); }   // photos are shrunk + stripped of location data first
+    catch (e) { setBusy(''); toast.error('Can’t use that file', e.message); return; }
+    const path = `${me}/${type}-${Date.now()}.${prepared.ext}`;
+    const up = await supabase.storage.from('verification').upload(path, prepared.blob, { contentType: prepared.type });
     if (up.error) { setBusy(''); toast.error('Upload failed', errText(up.error)); return; }
     const { error } = await supabase.from('verification_documents').insert({ user_id: me, doc_type: type, file_path: path });
     setBusy('');

@@ -1,0 +1,48 @@
+// Builds the Supabase auth email templates and a preview page from api/_lib/emails.js.
+//   node scripts/build-emails.mjs
+// Output: supabase/email-templates/*.html (paste each into Supabase → Authentication → Emails)
+//         supabase/email-templates/SUBJECTS.md (the subject line for each)
+//         supabase/email-templates/_preview.html (every email with sample data, for review)
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { AUTH_TEMPLATES, welcomeEmail, licenseReminderEmail } from '../api/_lib/emails.js';
+
+const out = new URL('../supabase/email-templates/', import.meta.url);
+mkdirSync(out, { recursive: true });
+
+const rows = [];
+for (const t of AUTH_TEMPLATES) {
+  writeFileSync(new URL(t.file, out), t.html());
+  rows.push(`| ${t.dashboard} | ${t.subject} | \`${t.file}\` |`);
+}
+writeFileSync(new URL('SUBJECTS.md', out), `# Supabase auth email templates
+
+Supabase → Authentication → Emails. For each template: paste the subject, then replace the
+whole message body with the contents of the file (switch the editor to "Source" / HTML).
+Regenerate after wording changes: \`node scripts/build-emails.mjs\`.
+
+| Template in Supabase | Subject | File |
+|---|---|---|
+${rows.join('\n')}
+
+The welcome email and license reminders are sent by our own code through Resend
+(api/welcome.js, api/license-reminders.js) and don't need pasting anywhere.
+`);
+
+// preview with sample data in place of the {{ }} placeholders
+const sample = (h) => h
+  .replace(/\{\{ if \.Data\.full_name \}\} \{\{ \.Data\.full_name \}\}\{\{ end \}\}/g, ' Maria Lopez')
+  .replace(/\{\{ \.ConfirmationURL \}\}/g, 'https://karing4life.com/portal#sample')
+  .replace(/\{\{ \.Token \}\}/g, '482913').replace(/\{\{ \.Email \}\}/g, 'maria@example.com')
+  .replace(/\{\{ \.NewEmail \}\}/g, 'maria.lopez@example.com').replace(/\{\{ \.OldEmail \}\}/g, 'old.maria@example.com')
+  .replace(/\{\{ \.Provider \}\}/g, 'Google');
+const all = [
+  ...AUTH_TEMPLATES.map((t) => [t.dashboard, t.subject, sample(t.html())]),
+  ...['family', 'socialworker', 'caregiver', 'agency'].map((r) => { const m = welcomeEmail(r, 'Maria Lopez'); return [`Welcome (${r})`, m.subject, m.html]; }),
+  (() => { const m = licenseReminderEmail('Maria Lopez', 'February 2027', false); return ['License reminder', m.subject, m.html]; })(),
+];
+const frames = all.map(([name, subject, html], i) => `<section id="e${i}"><h2>${name}</h2><p class="s">Subject: <b>${subject.replace(/</g, '&lt;')}</b></p><iframe title="${name}" srcdoc="${html.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe></section>`).join('\n');
+writeFileSync(new URL('_preview.html', out), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Karing4Life emails</title>
+<style>body{font-family:system-ui,sans-serif;background:#eee;margin:0;padding:24px}nav{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:8px}nav a{background:#fff;padding:6px 12px;border-radius:99px;color:#283618;text-decoration:none;font-size:14px}
+section{display:inline-block;vertical-align:top;margin:0 20px 30px 0}h2{font-size:16px;margin:0 0 4px}.s{margin:0 0 8px;font-size:13px;color:#555}iframe{width:640px;height:900px;border:0;border-radius:12px;background:#fff}</style></head>
+<body><nav>${all.map(([n], i) => `<a href="#e${i}">${n}</a>`).join('')}</nav>${frames}</body></html>`);
+console.log(`wrote ${AUTH_TEMPLATES.length} templates + preview to supabase/email-templates/`);

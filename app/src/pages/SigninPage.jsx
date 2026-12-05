@@ -13,10 +13,11 @@ import { GoogleButton } from '../components/GoogleButton.jsx';
 
 export default function SigninPage() {
   useTitle('Sign in · Karing4Life');
-  const { next } = useQuery();
+  const { next, forgot: forgotParam } = useQuery();
   const navigate = useNavigate();
   const { user, ready } = useAuth();
-  const [forgot, setForgot] = useState(false);
+  const [forgot, setForgot] = useState(forgotParam === '1');
+  const [unconfirmed, setUnconfirmed] = useState('');   // email that signed in before confirming
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [fpErr, setFpErr] = useState('');   // forgot-password field error, shown under the field like /join
@@ -35,6 +36,10 @@ export default function SigninPage() {
     setBusy(true);
     setRemember(e.currentTarget.elements.sKeep.checked);
     const { data, error } = await supabase.auth.signInWithPassword({ email: em.value.trim(), password: pw.value });
+    if (error && /email not confirmed/i.test(error.message)) {
+      setBusy(false); setUnconfirmed(em.value.trim());
+      setErr('Please confirm your email first. We sent you a link when you signed up.'); return;
+    }
     if (error) {
       setBusy(false);
       setErr(/Invalid login credentials/i.test(error.message) ? 'Incorrect email or password.' : errText(error) || 'Couldn’t sign you in. Please try again.');
@@ -47,6 +52,12 @@ export default function SigninPage() {
     }
     toast('Welcome back');
     navigate(dest, { replace: true });
+  };
+  const resendConfirm = async () => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: unconfirmed, options: { emailRedirectTo: window.location.origin + '/portal' } });
+    if (error && (error.status === 429 || /rate limit|seconds/i.test(error.message))) { toast.error('Please wait a moment', 'You can ask for another link in a minute.'); return; }
+    if (error) { toast.error('Couldn’t send the link', errText(error)); return; }
+    toast('Confirmation link sent', 'Check your inbox (and spam folder) for an email from Karing4Life.'); setUnconfirmed('');
   };
   const sendReset = async () => {
     const v = fpRef.current;
@@ -90,7 +101,7 @@ export default function SigninPage() {
               </div>
               {fpErr && <div className="field-err" id="fpEmail-err" role="alert">{fpErr}</div>}
             </div>
-            {err && <p className="form-err" role="alert">{err}{PRELAUNCH && err.startsWith('Incorrect') && <> New here? Accounts open at launch. <button type="button" className="link-btn" onClick={() => openPrelaunch('signup', document.getElementById('sEmail').value.trim())}>Get notified</button></>}</p>}
+            {err && <p className="form-err" role="alert">{err}{PRELAUNCH && err.startsWith('Incorrect') && <> New here? Accounts open at launch. <button type="button" className="link-btn" onClick={() => openPrelaunch('signup', document.getElementById('sEmail').value.trim())}>Get notified</button></>}{unconfirmed && <> <button type="button" className="link-btn" onClick={resendConfirm}>Resend the confirmation email</button></>}</p>}
             <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           </form>
           <div className="sc-divider">New to Karing4Life?</div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, errText } from '../../lib/supabase.js';
+import { listConversations, threadMessages } from '../../lib/chat.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal, isUnread, otherOf } from '../context.jsx';
 import { isRequester } from '../nav.js';
@@ -86,9 +87,9 @@ export default function Messages() {
   const retried = useRef(false);
 
   const loadList = useCallback(async () => {
-    const { data, error } = await supabase.from('conversations').select('*').or(`user_a.eq.${me},user_b.eq.${me}`).order('last_message_at', { ascending: false });
-    if (error) { toast.error('Couldn’t load messages', errText(error)); setConvs([]); return; }
-    const mine = data.filter((c) => (c.user_a === me ? c.role_a : c.role_b) === role);
+    let mine;
+    try { mine = await listConversations(role); }
+    catch (error) { toast.error('Couldn’t load messages', errText(error)); setConvs([]); return; }
     setConvs(mine);
     const [m, { data: ps }, { data: bl }] = await Promise.all([
       loadMembers(mine.map((c) => otherOf(c, me).id)),
@@ -160,6 +161,8 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
   const { me, role, base } = usePortal();
   const other = otherOf(conv, me);
   const [msgs, setMsgs] = useState(null);
+  const msgsRef = useRef(null);
+  msgsRef.current = msgs;
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [report, setReport] = useState(false);
@@ -172,14 +175,35 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
 
   useEffect(() => {
     let live = true;
-    supabase.from('messages').select('*').eq('conversation_id', conv.id).order('created_at').limit(500).then(({ data, error }) => {
+    threadMessages(conv.id).then((data) => {
       if (!live) return;
-      if (error) { toast.error('Couldn’t load messages', errText(error)); setMsgs([]); return; }
       setMsgs(data); markRead();
+    }, (error) => {
+      if (!live) return;
+      toast.error('Couldn’t load messages', errText(error)); setMsgs([]);
     });
+    // Realtime only says "a message arrived" (its text is encrypted); fetch the new ones decrypted.
+    let pulling = false, again = false;
+    const pull = async () => {
+      if (pulling) { again = true; return; }
+      pulling = true;
+      try {
+        do {
+          again = false;
+          const known = msgsRef.current?.filter((x) => !x.temp) || [];
+          const since = known.length ? known[known.length - 1].created_at : null;
+          const fresh = await threadMessages(conv.id, since);
+          if (!live) return;
+          if (fresh.length) setMsgs((xs) => { const have = new Set((xs || []).map((x) => x.id)); return [...(xs || []), ...fresh.filter((m) => !have.has(m.id))]; });
+        } while (again && live);
+      } catch { /* the next event or a reload will catch up */ }
+      finally { pulling = false; }
+    };
     const ch = supabase.channel('thread-' + conv.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conv.id}` }, ({ new: m }) => {
-        setMsgs((xs) => (xs?.some((x) => x.id === m.id) ? xs : [...(xs || []).filter((x) => !(x.temp && x.body === m.body && m.sender_id === me)), m]));
+        if (msgsRef.current?.some((x) => x.id === m.id)) return;
+        if (m.sender_id === me && msgsRef.current?.some((x) => x.temp)) return;  // my own send: its reply fills it in
+        pull();
         if (m.sender_id !== me) markRead();
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations', filter: `id=eq.${conv.id}` }, ({ new: c }) => {
@@ -197,9 +221,10 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
     if (!t || sending) return;
     const temp = { id: 'tmp' + Date.now(), temp: true, body: t, sender_id: me, created_at: new Date().toISOString() };
     setMsgs((xs) => [...(xs || []), temp]); setText(''); setSending(true);
-    const { data, error } = await supabase.from('messages').insert({ conversation_id: conv.id, sender_id: me, body: t }).select().single();
+    const { data: row, error } = await supabase.from('messages').insert({ conversation_id: conv.id, sender_id: me, body: t }).select('id, conversation_id, sender_id, created_at').single();
     setSending(false);
     if (error) { setMsgs((xs) => xs.filter((x) => x.id !== temp.id)); setText(t); toast.error('Message not sent', errText(error)); return; }
+    const data = { ...row, body: t };   // stored encrypted; we already know what we wrote
     setMsgs((xs) => (xs.some((x) => x.id === data.id) ? xs.filter((x) => x.id !== temp.id) : xs.map((x) => (x.id === temp.id ? data : x))));
     ta.current?.focus();
   };
