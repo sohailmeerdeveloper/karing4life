@@ -114,6 +114,8 @@ create trigger guard_message_update before update on public.messages for each ro
   execute function public.guard_message_update();
 
 -- Encrypt everything already stored, then forbid plain text from now on.
+-- (the old 1–4000 character rule on body has to go first: encrypted rows keep body = '')
+alter table public.messages drop constraint if exists messages_body_check;
 do $$
 declare k text := private.msg_key();
 begin
@@ -124,7 +126,6 @@ end $$;
 update public.notifications set body = 'Open the conversation to read it.'
  where kind = 'message' and body is distinct from 'Open the conversation to read it.';
 
-alter table public.messages drop constraint if exists messages_body_check;
 alter table public.messages drop constraint if exists messages_encrypted;
 alter table public.messages add constraint messages_encrypted check (body = '' and body_enc is not null);
 alter table public.conversations drop constraint if exists conversations_preview_encrypted;
