@@ -11,7 +11,8 @@ mkdirSync(out, { recursive: true });
 
 const rows = [];
 for (const t of AUTH_TEMPLATES) {
-  writeFileSync(new URL(t.file, out), t.html());
+  // ASCII only (curly quotes etc. become &#...; codes) so copy/paste can't garble them
+  writeFileSync(new URL(t.file, out), t.html().replace(/[^\x00-\x7F]/gu, (c) => `&#${c.codePointAt(0)};`));
   rows.push(`| ${t.dashboard} | ${t.subject} | \`${t.file}\` |`);
 }
 writeFileSync(new URL('SUBJECTS.md', out), `# Supabase auth email templates
