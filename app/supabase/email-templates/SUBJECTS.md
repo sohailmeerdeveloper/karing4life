@@ -7,7 +7,7 @@ Regenerate after wording changes: `node scripts/build-emails.mjs`.
 | Template in Supabase | Subject | File |
 |---|---|---|
 | Confirm sign up | Confirm your email to finish joining Karing4Life | `confirm-signup.html` |
-| Magic link | Your Karing4Life sign-in link | `magic-link.html` |
+| Magic link | Your Karing4Life confirmation code | `magic-link.html` |
 | Reset password | Reset your Karing4Life password | `reset-password.html` |
 | Change email address | Confirm your new email address | `change-email.html` |
 | Invite user | You’re invited to Karing4Life | `invite.html` |

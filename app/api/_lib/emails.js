@@ -23,15 +23,16 @@ export const AUTH_TEMPLATES = [
     }),
   },
   {
+    // Used by the portal's "Confirm it's you" step (password and email changes), not for signing in.
     file: 'magic-link.html', dashboard: 'Magic link',
-    subject: 'Your Karing4Life sign-in link',
+    subject: 'Your Karing4Life confirmation code',
     html: () => layout({
-      title: 'Sign in to Karing4Life', preheader: 'Tap to sign in. The link expires in 1 hour.',
-      body: eyebrow('Sign in') + h1('Your sign-in', 'link.') + p('Hi,') + p('Tap the button below to sign in to your Karing4Life account. No password needed.')
-        + button('Sign in to Karing4Life', '{{ .ConfirmationURL }}')
-        + panel(`Or enter this code: <strong style="font-size:22px;letter-spacing:4px;color:${BRAND.ink}">{{ .Token }}</strong>`)
-        + small('This link and code work once and expire in 1 hour.') + linkFallback('{{ .ConfirmationURL }}'),
-      footnote: 'Someone asked to sign in with this email. ' + notYou,
+      title: 'Your confirmation code', preheader: 'Your code: {{ .Token }}. Enter it to confirm it’s you.',
+      body: eyebrow('Confirmation code') + h1('Confirm it’s', 'you.') + p('Hi,')
+        + p('You’re making a change to your Karing4Life account. Enter this code on the page you were just on to confirm it’s you:')
+        + panel(`<div style="text-align:center;font-size:34px;font-weight:800;letter-spacing:8px;color:${BRAND.ink}">{{ .Token }}</div>`)
+        + small('The code works once and expires in 1 hour. We’ll never ask for it by phone or text.'),
+      footnote: 'If you didn’t try to change anything, you can ignore this email: nothing changes without the code. If it keeps happening, change your password and contact info@karing4life.com.',
     }),
   },
   {

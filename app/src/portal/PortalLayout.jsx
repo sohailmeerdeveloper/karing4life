@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { usePortal } from './context.jsx';
 import { NAV, FOOT, ROLE_META } from './nav.js';
 import { Avatar, IconBtn, PIcon, timeAgo, ConfirmHost, Skel, initials } from './ui.jsx';
+import { VerifyCodeHost } from './VerifyCode.jsx';
 import { WelcomeGuide, hasSeenGuide } from './pages/Help.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import { toast } from '../lib/toast.jsx';
@@ -227,6 +228,7 @@ export default function PortalLayout() {
 
       <WelcomeGuide open={guide} onClose={() => setGuide(false)} role={role} />
       <ConfirmHost />
+      <VerifyCodeHost />
     </div>
   );
 }

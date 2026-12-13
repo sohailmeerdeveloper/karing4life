@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth.jsx';
 import { supabase, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
@@ -7,6 +7,7 @@ import { Avatar, Btn, Card, Field, PageHead, Switch, confirm } from '../ui.jsx';
 import { usePortal } from '../context.jsx';
 import { SUPPORT_EMAIL } from '../../lib/config.js';
 import { compressImage, PRESETS } from '../../lib/media.js';
+import { verifyIdentity } from '../VerifyCode.jsx';
 
 export async function uploadAvatar(me, file) {
   // shrink to 512 px WebP first (a phone photo goes from ~4 MB to ~40 KB)
@@ -34,6 +35,8 @@ export default function Settings() {
   const [prefs, setPrefs] = useState(profile?.settings || {});
   const [pw, setPw] = useState({ a: '', b: '' });
   const [busy, setBusy] = useState('');
+  const [newEmail, setNewEmail] = useState(null);   // null = not editing
+  const emailRef = useRef(null);
 
   const saveProfile = async (e) => {
     e.preventDefault();
@@ -70,10 +73,24 @@ export default function Settings() {
     if (pw.a.length < 8 || !(/[A-Za-z]/.test(pw.a) && /\d/.test(pw.a))) { toast.error('Password too weak', 'Use at least 8 characters, with letters and numbers.'); return; }
     if (pw.a !== pw.b) { toast.error('Passwords don’t match'); return; }
     setBusy('pw');
+    if (!(await verifyIdentity({ email: user.email, action: 'change your password' }))) { setBusy(''); return; }
     const { error } = await supabase.auth.updateUser({ password: pw.a });
     setBusy('');
     if (error) { toast.error('Couldn’t change password', errText(error)); return; }
     setPw({ a: '', b: '' }); toast('Password changed');
+  };
+  const changeEmail = async (e) => {
+    e.preventDefault();
+    const to = (newEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { toast.error('Check the email address'); return; }
+    if (to === (user.email || '').toLowerCase()) { toast.error('That’s already your email'); return; }
+    setBusy('email');
+    if (!(await verifyIdentity({ email: user.email, action: 'change your sign-in email' }))) { setBusy(''); return; }
+    const { error } = await supabase.auth.updateUser({ email: to }, { emailRedirectTo: window.location.origin + '/portal' });
+    setBusy('');
+    if (error) { toast.error('Couldn’t change email', errText(error)); return; }
+    setNewEmail(null);
+    toast('Almost done', `We sent a confirmation link to ${to} and to your current address. Click both to finish the change.`);
   };
   const requestDelete = async () => {
     if (!(await confirm({ title: 'Delete your account?', body: 'We’ll ask our team to delete your account and data within 7 days. Active subscriptions are cancelled first.', confirm: 'Request deletion' }))) return;
@@ -98,7 +115,11 @@ export default function Settings() {
             </div>
             <form className="pf" onSubmit={saveProfile}>
               <Field label="Full name">{(id) => <input id={id} className="pin" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" />}</Field>
-              <Field label="Email" hint="Contact us to change the email you sign in with.">{(id) => <input id={id} className="pin" value={user?.email || ''} disabled />}</Field>
+              <Field label="Email" hint={newEmail === null ? 'The email you sign in with.' : 'We’ll ask you to confirm with a code, then send a link to both addresses.'}>{(id) => newEmail === null
+                ? <div className="email-change"><input id={id} className="pin" value={user?.email || ''} disabled /><Btn variant="ghost" onClick={() => { setNewEmail(''); setTimeout(() => emailRef.current?.focus(), 30); }}>Change</Btn></div>
+                : <div className="email-change"><input id={id} className="pin" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} ref={emailRef} placeholder="New email address" autoComplete="email"
+                    onKeyDown={(e) => { if (e.key === 'Enter') changeEmail(e); if (e.key === 'Escape') setNewEmail(null); }} />
+                    <Btn variant="success" loading={busy === 'email'} onClick={changeEmail}>Save</Btn><Btn variant="ghost" onClick={() => setNewEmail(null)}>Cancel</Btn></div>}</Field>
               <div className="pf-row">
                 <Field label="Town or city" optional>{(id) => <input id={id} className="pin" value={town} onChange={(e) => setTown(e.target.value)} maxLength={80} />}</Field>
                 <Field label="Home region" optional>{(id) => <select id={id} className="psel" value={region} onChange={(e) => setRegion(e.target.value)}><RegionOptions any="Select a region" /></select>}</Field>

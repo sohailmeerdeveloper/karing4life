@@ -51,6 +51,8 @@ const all = [
 const frames = all.map(([name, subject, html], i) => `<section id="e${i}"><h2>${name}</h2><p class="s">Subject: <b>${subject.replace(/</g, '&lt;')}</b></p><iframe title="${name}" srcdoc="${html.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe></section>`).join('\n');
 writeFileSync(new URL('_preview.html', out), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Karing4Life emails</title>
 <style>body{font-family:system-ui,sans-serif;background:#eee;margin:0;padding:24px}nav{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:8px}nav a{background:#fff;padding:6px 12px;border-radius:99px;color:#283618;text-decoration:none;font-size:14px}
-section{display:inline-block;vertical-align:top;margin:0 20px 30px 0}h2{font-size:16px;margin:0 0 4px}.s{margin:0 0 8px;font-size:13px;color:#555}iframe{width:640px;height:900px;border:0;border-radius:12px;background:#fff}</style></head>
-<body><nav>${all.map(([n], i) => `<a href="#e${i}">${n}</a>`).join('')}</nav>${frames}</body></html>`);
+section{display:inline-block;vertical-align:top;margin:0 20px 30px 0}h2{font-size:16px;margin:0 0 4px}.s{margin:0 0 8px;font-size:13px;color:#555}iframe{width:640px;height:900px;border:0;border-radius:12px;background:#fff;display:block}</style></head>
+<body><nav>${all.map(([n], i) => `<a href="#e${i}">${n}</a>`).join('')}</nav>${frames}
+<script>/* size each frame to its email so there's no empty space below */
+document.querySelectorAll('iframe').forEach((f) => { const fit = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + 'px'; } catch (e) {} }; f.addEventListener('load', () => { fit(); setTimeout(fit, 600); }); });</script></body></html>`);
 console.log(`wrote ${AUTH_TEMPLATES.length} templates + preview to supabase/email-templates/`);

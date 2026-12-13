@@ -593,6 +593,15 @@ a.post-card:hover, .post-card.clickable:hover { color: var(--ink); border-color:
 .confirm-ic.info { background: var(--olive-100); color: var(--olive); }
 .pm-b .confirm-t { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .pm-b .confirm-s { color: var(--muted); margin-top: 6px; }
+/* "Confirm it's you" code step (VerifyCode.jsx) */
+.pm-b .vc-code { margin-top: 18px; width: 100%; text-align: center; font-size: 26px; font-weight: 700; letter-spacing: .35em; padding: 12px 10px; font-variant-numeric: tabular-nums; }
+.pm-b .vc-code::placeholder { letter-spacing: .05em; font-weight: 500; font-size: 18px; }
+.pm-b .vc-err { color: var(--danger); font-size: 14px; margin-top: 8px; }
+.pm-b .vc-help { color: var(--muted); font-size: 13px; margin-top: 12px; }
+.pm-b .vc-help .link-btn { font-size: 13px; }
+.pm-b .vc-help .link-btn:disabled { color: var(--muted); font-weight: 600; cursor: default; }
+.email-change { display: flex; gap: 8px; align-items: flex-start; }
+.email-change .pin { flex: 1; }
 
 /* ---------- Empty, loading, notice ---------- */
 .empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 48px 20px; color: var(--muted); }
