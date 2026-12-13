@@ -11,8 +11,9 @@ export const BRAND = {
   orange: '#FB6F07', rust: '#BC6C25',
 };
 // Same fonts as the website. Apple Mail, iOS and Outlook for Mac load them; Gmail and
-// Outlook for Windows fall back to Helvetica/Arial and Georgia, which look close.
-const FONT = "'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif";
+// Outlook for Windows can't load web fonts and use the next one in the list (Segoe UI on
+// Windows, Helvetica Neue on Mac), so headings use weight 700, which looks right in all of them.
+const FONT = "'Plus Jakarta Sans','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif";
 const SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif";
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +29,7 @@ export function button(label, href, color = BRAND.orange) {
 export const p = (html, extra = '') => `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.6;color:${BRAND.text};${extra}">${html}</p>`;
 export const small = (html) => `<p style="margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.55;color:${BRAND.muted}">${html}</p>`;
 /** Headline in the website's style: bold green sans, with an optional italic serif accent. */
-export const h1 = (html, accent = '') => `<h1 style="margin:0 0 18px;font-family:${FONT};font-size:30px;line-height:1.18;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink}">${html}${accent ? ` <span style="font-family:${SERIF};font-weight:normal;font-style:italic;letter-spacing:0;font-size:34px">${accent}</span>` : ''}</h1>`;
+export const h1 = (html, accent = '') => `<h1 style="margin:0 0 18px;font-family:${FONT};font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:${BRAND.ink}">${html}${accent ? ` <span style="font-family:${SERIF};font-weight:normal;font-style:italic;letter-spacing:0;font-size:34px">${accent}</span>` : ''}</h1>`;
 
 /** Small label above the headline, like the site's "• LAUNCHING SOON". */
 export const eyebrow = (text, color = BRAND.rust) =>

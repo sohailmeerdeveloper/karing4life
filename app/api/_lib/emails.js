@@ -30,7 +30,7 @@ export const AUTH_TEMPLATES = [
       title: 'Your confirmation code', preheader: 'Your code: {{ .Token }}. Enter it to confirm it’s you.',
       body: eyebrow('Confirmation code') + h1('Confirm it’s', 'you.') + p('Hi,')
         + p('You’re making a change to your Karing4Life account. Enter this code on the page you were just on to confirm it’s you:')
-        + panel(`<div style="text-align:center;font-size:34px;font-weight:800;letter-spacing:8px;color:${BRAND.ink}">{{ .Token }}</div>`)
+        + panel(`<div style="text-align:center;font-size:34px;font-weight:700;letter-spacing:8px;color:${BRAND.ink}">{{ .Token }}</div>`)
         + small('The code works once and expires in 1 hour. We’ll never ask for it by phone or text.'),
       footnote: 'If you didn’t try to change anything, you can ignore this email: nothing changes without the code. If it keeps happening, change your password and contact info@karing4life.com.',
     }),
