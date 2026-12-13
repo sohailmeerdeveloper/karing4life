@@ -3,7 +3,7 @@
 //    {{ .ConfirmationURL }}-style placeholders, which Supabase fills in when it sends.
 //    Rebuild the HTML files with:  node scripts/build-emails.mjs
 //  - welcomeEmail(): sent by api/welcome.js through Resend after the address is confirmed.
-import { BRAND, SITE, button, esc, h1, layout, linkFallback, p, panel, small, steps, textVersion } from './email-layout.js';
+import { BRAND, SITE, button, cards, esc, eyebrow, h1, layout, linkFallback, p, panel, small, steps, textVersion } from './email-layout.js';
 
 const hiGo = `Hi{{ if .Data.full_name }} {{ .Data.full_name }}{{ end }},`;
 const notYou = 'If you didn’t ask for this, you can ignore this email. Nothing changes until the link is used.';
@@ -15,7 +15,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Confirm your email to finish joining Karing4Life',
     html: () => layout({
       title: 'Confirm your email', preheader: 'One tap to confirm your address and open your Karing4Life portal.',
-      body: h1('Welcome to Karing4Life') + p(hiGo)
+      body: eyebrow('One last step') + h1('Confirm your email and', 'you’re in.') + p(hiGo)
         + p('Thanks for joining. Please confirm this is your email address so we can keep your account secure and send you updates about your care requests and messages.')
         + button('Confirm my email', '{{ .ConfirmationURL }}')
         + small('This link works once and expires in 24 hours.') + linkFallback('{{ .ConfirmationURL }}'),
@@ -27,7 +27,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Your Karing4Life sign-in link',
     html: () => layout({
       title: 'Sign in to Karing4Life', preheader: 'Tap to sign in. The link expires in 1 hour.',
-      body: h1('Your sign-in link') + p('Hi,') + p('Tap the button below to sign in to your Karing4Life account. No password needed.')
+      body: eyebrow('Sign in') + h1('Your sign-in', 'link.') + p('Hi,') + p('Tap the button below to sign in to your Karing4Life account. No password needed.')
         + button('Sign in to Karing4Life', '{{ .ConfirmationURL }}')
         + panel(`Or enter this code: <strong style="font-size:22px;letter-spacing:4px;color:${BRAND.ink}">{{ .Token }}</strong>`)
         + small('This link and code work once and expire in 1 hour.') + linkFallback('{{ .ConfirmationURL }}'),
@@ -39,7 +39,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Reset your Karing4Life password',
     html: () => layout({
       title: 'Reset your password', preheader: 'Choose a new password for your Karing4Life account.',
-      body: h1('Reset your password') + p('Hi,')
+      body: eyebrow('Password reset') + h1('Choose a new', 'password.') + p('Hi,')
         + p('We got a request to reset the password for your Karing4Life account. Tap the button to choose a new one.')
         + button('Choose a new password', '{{ .ConfirmationURL }}')
         + small('This link works once and expires in 1 hour. Your current password keeps working until you set a new one.')
@@ -52,7 +52,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Confirm your new email address',
     html: () => layout({
       title: 'Confirm your new email', preheader: 'Confirm the change to your Karing4Life sign-in email.',
-      body: h1('Confirm your new email') + p('Hi,')
+      body: eyebrow('Account') + h1('Confirm your new', 'email.') + p('Hi,')
         + p('You asked to change the email on your Karing4Life account from <strong>{{ .Email }}</strong> to <strong>{{ .NewEmail }}</strong>. Tap the button to confirm.')
         + button('Confirm new email', '{{ .ConfirmationURL }}') + linkFallback('{{ .ConfirmationURL }}'),
       footnote: 'If you didn’t ask for this change, don’t tap the link and contact us at info@karing4life.com right away.',
@@ -63,7 +63,7 @@ export const AUTH_TEMPLATES = [
     subject: 'You’re invited to Karing4Life',
     html: () => layout({
       title: 'You’re invited', preheader: 'Accept your invitation and set up your Karing4Life account.',
-      body: h1('You’re invited') + p('Hi,')
+      body: eyebrow('Invitation') + h1('You’re invited to', 'Karing4Life.') + p('Hi,')
         + p('You’ve been invited to join Karing4Life, New York’s home for finding trusted caregivers. Accept the invitation to set your password and finish your profile.')
         + button('Accept invitation', '{{ .ConfirmationURL }}') + linkFallback('{{ .ConfirmationURL }}'),
       footnote: 'If you weren’t expecting this invitation, you can ignore this email.',
@@ -74,7 +74,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Your Karing4Life verification code',
     html: () => layout({
       title: 'Verification code', preheader: 'Your code to confirm a sensitive change.',
-      body: h1('Confirm it’s you') + p('Hi,') + p('Enter this code to confirm the change you’re making to your account:')
+      body: eyebrow('Verification code') + h1('Confirm it’s', 'you.') + p('Hi,') + p('Enter this code to confirm the change you’re making to your account:')
         + panel(`<div style="text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;color:${BRAND.ink}">{{ .Token }}</div>`)
         + small('The code expires in 10 minutes.'),
       footnote: 'If you didn’t ask for a code, someone may know your password. Change it in Settings and contact info@karing4life.com.',
@@ -86,7 +86,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Your Karing4Life password was changed',
     html: () => layout({
       title: 'Password changed', preheader: 'The password on your Karing4Life account was just changed.',
-      body: h1('Your password was changed') + p('Hi,')
+      body: eyebrow('Security notice') + h1('Your password was', 'changed.') + p('Hi,')
         + p('The password for your Karing4Life account <strong>{{ .Email }}</strong> was just changed.')
         + panel('<strong>Was this you?</strong> Then you’re all set, nothing else to do.<br><strong>Wasn’t you?</strong> Reset your password right away and let us know at <a href="mailto:info@karing4life.com" style="color:' + BRAND.olive + '">info@karing4life.com</a>.', BRAND.sand50)
         + button('Reset my password', `${SITE}/signin?forgot=1`, BRAND.olive),
@@ -98,7 +98,7 @@ export const AUTH_TEMPLATES = [
     subject: 'Your Karing4Life email address was changed',
     html: () => layout({
       title: 'Email changed', preheader: 'The sign-in email on your Karing4Life account was changed.',
-      body: h1('Your email was changed') + p('Hi,')
+      body: eyebrow('Security notice') + h1('Your email was', 'changed.') + p('Hi,')
         + p('The sign-in email on your Karing4Life account was changed from <strong>{{ .OldEmail }}</strong> to <strong>{{ .Email }}</strong>.')
         + panel('If you didn’t make this change, contact us right away at <a href="mailto:info@karing4life.com" style="color:' + BRAND.olive + '">info@karing4life.com</a> so we can secure your account.', BRAND.sand50),
       footnote: securityNote,
@@ -109,7 +109,7 @@ export const AUTH_TEMPLATES = [
     subject: 'A new sign-in method was added to your account',
     html: () => layout({
       title: 'Sign-in method added', preheader: 'You can now sign in to Karing4Life another way.',
-      body: h1('New sign-in method added') + p('Hi,')
+      body: eyebrow('Security notice') + h1('New sign-in method', 'added.') + p('Hi,')
         + p('<strong>{{ .Provider }}</strong> sign-in was just connected to your Karing4Life account <strong>{{ .Email }}</strong>. You can now use it to sign in.')
         + panel('If you didn’t do this, change your password in Settings and contact <a href="mailto:info@karing4life.com" style="color:' + BRAND.olive + '">info@karing4life.com</a>.', BRAND.sand50),
       footnote: securityNote,
@@ -166,7 +166,7 @@ export function welcomeEmail(role, fullName) {
     subject: first ? `Welcome to Karing4Life, ${first}!` : 'Welcome to Karing4Life!',
     html: layout({
       title: 'Welcome to Karing4Life', preheader: 'Your account is ready. Here’s how to get started.',
-      body: h1('Your account is ready') + p(hi) + p(esc(w.lead))
+      body: eyebrow('Welcome') + h1('Your account is', 'ready.') + p(hi) + p(esc(w.lead))
         + p('<strong style="color:' + BRAND.ink + '">Three quick steps to get started:</strong>', 'margin-bottom:10px')
         + steps(w.steps) + button(w.cta[0], url)
         + small('Questions? Just reply to this email or write to <a href="mailto:info@karing4life.com" style="color:' + BRAND.olive + '">info@karing4life.com</a>. A real person reads every message.'),
@@ -177,7 +177,7 @@ export function welcomeEmail(role, fullName) {
   };
 }
 
-// ---------- License renewal reminder (api/license-reminders.js) ----------
+// ---------- License renewal reminder (api/_lib/license.js) ----------
 export function licenseReminderEmail(fullName, when, past) {
   const first = String(fullName || '').trim().split(/\s+/)[0] || 'there';
   const url = `${SITE}/portal/caregiver/verification`;
@@ -187,10 +187,76 @@ export function licenseReminderEmail(fullName, when, past) {
     subject: past ? `Your license expired in ${when}: please renew it` : `Your license expires in ${when}: time to renew`,
     html: layout({
       title: 'License renewal reminder', preheader: lead,
-      body: h1(past ? 'Your license has expired' : 'Time to renew your license') + p(`Hi ${esc(first)},`) + p(esc(lead)) + p(esc(how))
+      body: eyebrow('License reminder') + (past ? h1('Your license has', 'expired.') : h1('Time to renew your', 'license.')) + p(`Hi ${esc(first)},`) + p(esc(lead)) + p(esc(how))
         + button('Update my license', url),
       footnote: 'You’re receiving this because your Karing4Life caregiver profile lists a license expiration date.',
     }),
     text: textVersion([`Hi ${first},`, `${lead} ${how}`, url]),
+  };
+}
+
+// ---------- Notifications (api/notify-emails.js and api/daily-emails.js) ----------
+const firstName = (n) => String(n || '').trim().split(/\s+/)[0];
+const hiName = (n) => (firstName(n) ? `Hi ${esc(firstName(n))},` : 'Hi there,');
+const prefsNote = 'You can turn these emails off any time in your portal under Settings → Email notifications.';
+
+/** Someone sent a message. The text itself is never emailed, only who it's from. */
+export function messageEmail(fullName, from, link) {
+  const url = SITE + link;
+  return {
+    subject: `New message from ${from} on Karing4Life`,
+    html: layout({
+      title: 'New message', preheader: `${from} sent you a message. Open Karing4Life to read and reply.`,
+      body: eyebrow('New message') + h1('You have a new', 'message.') + p(hiName(fullName))
+        + p(`<strong style="color:${BRAND.ink}">${esc(from)}</strong> sent you a message on Karing4Life.`)
+        + panel('For your privacy, messages stay inside Karing4Life. Open the conversation to read it and reply.')
+        + button('Read and reply', url) + linkFallback(url),
+      footnote: 'You’re receiving this because you have an unread message. ' + prefsNote,
+    }),
+    text: textVersion([hiName(fullName), `${from} sent you a message on Karing4Life. Read and reply: ${url}`]),
+  };
+}
+
+/** Admin reviewed the member's documents. */
+export function verificationEmail(fullName, approved, note, link) {
+  const url = SITE + link;
+  const body = approved
+    ? eyebrow('Verified', BRAND.olive) + h1('You’re', 'verified.') + p(hiName(fullName))
+      + p('Good news: our team reviewed your documents and your account is now verified.')
+      + panel('Your <strong style="color:' + BRAND.ink + '">verified badge</strong> now shows on your profile, so families and caregivers know you’ve been checked.')
+      + button('Go to my portal', SITE + '/portal')
+    : eyebrow('Verification') + h1('We need another', 'look.') + p(hiName(fullName))
+      + p('Our team reviewed your documents but couldn’t verify your account yet.')
+      + panel(`<strong style="color:${BRAND.ink}">What to fix:</strong><br>${esc(note || 'Please upload a clearer copy of your document.')}`, BRAND.sand50)
+      + p('Upload a new copy and we’ll take another look, usually within one business day.')
+      + button('Upload a new document', url);
+  return {
+    subject: approved ? 'You’re verified on Karing4Life' : 'Your Karing4Life verification needs another look',
+    html: layout({
+      title: approved ? 'You’re verified' : 'Verification update',
+      preheader: approved ? 'Your verified badge is now showing on your profile.' : 'Please upload a new document so we can verify your account.',
+      body, footnote: 'You’re receiving this because you submitted documents for verification on Karing4Life.',
+    }),
+    text: textVersion([hiName(fullName), approved ? 'Your account is now verified. Your badge shows on your profile.' : `We couldn't verify your account yet. ${note || 'Please upload a clearer copy of your document.'} Upload a new one: ${url}`]),
+  };
+}
+
+/** Once a day: new care requests and jobs in the caregiver's regions. items: [{ title, where, link }] */
+export function postsDigestEmail(fullName, items) {
+  const shown = items.slice(0, 5), more = items.length - shown.length;
+  const n = items.length;
+  const url = SITE + '/portal/caregiver/posts';
+  return {
+    subject: n === 1 ? `New care request in ${items[0].where}` : `${n} new care requests in your regions`,
+    html: layout({
+      title: 'New care requests', preheader: shown.map((i) => i.title).join(' · '),
+      body: eyebrow('Today in your regions') + h1(n === 1 ? 'A family needs' : `${n} families need`, 'care.') + p(hiName(fullName))
+        + p(n === 1 ? 'A new request was posted where you work. Families hear first from the caregivers who reply early.' : 'New requests were posted where you work. Families hear first from the caregivers who reply early.')
+        + cards(shown.map((i) => ({ title: esc(i.title), meta: esc(i.where), href: SITE + i.link })))
+        + (more > 0 ? small(`And ${more} more in your portal.`) : '')
+        + button('See all requests', url),
+      footnote: 'You’re receiving this daily summary because you offer care in these regions. ' + prefsNote,
+    }),
+    text: textVersion([hiName(fullName), 'New care requests in your regions:', ...shown.map((i) => `- ${i.title} (${i.where}): ${SITE + i.link}`), more > 0 ? `And ${more} more: ${url}` : url]),
   };
 }

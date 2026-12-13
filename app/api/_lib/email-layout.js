@@ -4,13 +4,16 @@
 // in Gmail, Outlook, Apple Mail and phone apps. Files in api/_lib are not deployed as functions.
 
 export const SITE = 'https://karing4life.com';
+const ASSETS = 'https://www.karing4life.com';   // the site's canonical host (no redirect for images)
 export const BRAND = {
   ink: '#283618', text: '#3A4A26', muted: '#5A6347', olive: '#606C38', olive50: '#F6F5E4',
   olive100: '#ECEDD5', cream: '#FEFAE0', paper: '#FFFEF7', sand: '#DDA15E', sand50: '#FBF1DF',
   orange: '#FB6F07', rust: '#BC6C25',
 };
-const FONT = "'Helvetica Neue',Helvetica,Arial,sans-serif";
-const SERIF = "Georgia,'Times New Roman',serif";
+// Same fonts as the website. Apple Mail, iOS and Outlook for Mac load them; Gmail and
+// Outlook for Windows fall back to Helvetica/Arial and Georgia, which look close.
+const FONT = "'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif";
+const SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif";
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -24,7 +27,20 @@ export function button(label, href, color = BRAND.orange) {
 
 export const p = (html, extra = '') => `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.6;color:${BRAND.text};${extra}">${html}</p>`;
 export const small = (html) => `<p style="margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.55;color:${BRAND.muted}">${html}</p>`;
-export const h1 = (html) => `<h1 style="margin:0 0 18px;font-family:${SERIF};font-size:30px;line-height:1.2;font-weight:normal;font-style:italic;color:${BRAND.ink}">${html}</h1>`;
+/** Headline in the website's style: bold green sans, with an optional italic serif accent. */
+export const h1 = (html, accent = '') => `<h1 style="margin:0 0 18px;font-family:${FONT};font-size:30px;line-height:1.18;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink}">${html}${accent ? ` <span style="font-family:${SERIF};font-weight:normal;font-style:italic;letter-spacing:0;font-size:34px">${accent}</span>` : ''}</h1>`;
+
+/** Small label above the headline, like the site's "• LAUNCHING SOON". */
+export const eyebrow = (text, color = BRAND.rust) =>
+  `<p style="margin:0 0 12px;font-family:${FONT};font-size:12px;line-height:1;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${color}"><span style="color:${BRAND.orange};font-size:15px;vertical-align:-1px">&#9679;</span>&nbsp; ${text}</p>`;
+
+/** A list of linked cards, e.g. new care requests. items: [{ title, meta, href }] */
+export function cards(items) {
+  const rows = items.map((it) => `<tr><td style="padding:0 0 10px"><a href="${it.href}" target="_blank" style="display:block;text-decoration:none;background:${BRAND.paper};border:1px solid ${BRAND.olive100};border-radius:14px;padding:14px 16px">
+<span style="display:block;font-family:${FONT};font-size:15px;font-weight:700;line-height:1.4;color:${BRAND.ink}">${it.title}</span>
+<span style="display:block;font-family:${FONT};font-size:13px;line-height:1.5;color:${BRAND.muted};margin-top:3px">${it.meta} &nbsp;<span style="color:${BRAND.orange};font-weight:700">View &rarr;</span></span></a></td></tr>`).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 6px">${rows}</table>`;
+}
 
 /** Fallback link shown under a button, for mail apps that block buttons. */
 export const linkFallback = (href) =>
@@ -59,6 +75,7 @@ export function layout({ title, preheader = '', body, footnote = '' }) {
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>${esc(title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" rel="stylesheet">
 <!--[if mso]><xml><o:OfficeDocumentSettings xmlns:o="urn:schemas-microsoft-com:office:office"><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
 <style>
   @media (max-width:600px){ .k4l-card{padding:28px 22px !important} .k4l-outer{padding:12px !important} }
@@ -71,7 +88,7 @@ export function layout({ title, preheader = '', body, footnote = '' }) {
 <tr><td align="center" class="k4l-outer" style="padding:32px 16px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px">
     <tr><td align="center" style="padding:0 0 18px">
-      <a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${SITE}/icon-192.png" width="84" height="84" alt="Karing4Life" style="display:block;border:0;border-radius:22px;width:84px;height:84px"></a>
+      <a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${ASSETS}/icon-192.png" width="84" height="84" alt="Karing4Life" style="display:block;border:0;border-radius:22px;width:84px;height:84px"></a>
     </td></tr>
     <tr><td class="k4l-card" bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:40px 40px 30px;border:1px solid ${BRAND.olive100};box-shadow:0 10px 30px rgba(40,54,24,.06)">
       ${body}

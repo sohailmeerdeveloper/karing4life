@@ -45,6 +45,7 @@ export default function UserDetail() {
   const decide = async (decision, note) => {
     const { error } = await supabase.rpc('admin_verify', { uid: id, p_kind: verifyKind, p_decision: decision, p_note: note || null });
     if (error) { toast.error('Couldn’t update', errText(error)); return; }
+    fetch('/api/notify-emails', { method: 'POST' }).catch(() => {});   // email the member now
     toast(decision === 'verified' ? 'Verified' : 'Marked as needing another look', 'The member has been notified.'); setReject(null); reload(true);
   };
   const doGrant = async () => {

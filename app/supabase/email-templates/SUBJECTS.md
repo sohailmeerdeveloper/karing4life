@@ -16,5 +16,6 @@ Regenerate after wording changes: `node scripts/build-emails.mjs`.
 | Security: Email address changed | Your Karing4Life email address was changed | `email-changed.html` |
 | Security: Identity linked | A new sign-in method was added to your account | `identity-linked.html` |
 
-The welcome email and license reminders are sent by our own code through Resend
-(api/welcome.js, api/license-reminders.js) and don't need pasting anywhere.
+The welcome, new message, verification, daily new-requests and license emails are sent by our
+own code through Resend (api/welcome.js, api/notify-emails.js, api/daily-emails.js) and don't
+need pasting anywhere.

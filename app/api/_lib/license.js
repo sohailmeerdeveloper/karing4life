@@ -1,5 +1,4 @@
-// Daily job (Vercel Schedules, see vercel.json → schedules.license-reminders).
-// Emails every caregiver whose license expires within the next two months, once per
+// Part of the daily job (api/daily-emails.js). Emails every caregiver whose license expires within the next two months, once per
 // expiry date, and drops a matching notification in their portal.
 //
 // Needs these Vercel environment variables (Production):
@@ -8,10 +7,9 @@
 //   RESEND_API_KEY         email sending (Resend)
 //   EMAIL_FROM             e.g. "Karing4Life <hello@mail.karing4life.com>" on a domain verified in Resend
 //                          (REMINDER_FROM still works as the old name)
-import { handleSchedule } from '@vercel/schedules';
 import { createClient } from '@supabase/supabase-js';
-import { licenseReminderEmail } from './_lib/emails.js';
-import { emailConfigured, sendEmail } from './_lib/resend.js';
+import { licenseReminderEmail } from './emails.js';
+import { emailConfigured, sendEmail } from './resend.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -74,4 +72,3 @@ export async function runLicenseReminders() {
   return { sent, failed };
 }
 
-export const POST = handleSchedule(async () => { await runLicenseReminders(); });

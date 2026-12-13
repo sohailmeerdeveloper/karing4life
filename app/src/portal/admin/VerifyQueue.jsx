@@ -37,6 +37,7 @@ export default function VerifyQueue() {
     const { error } = await supabase.rpc('admin_verify', { uid: m.p.id, p_kind: kindOf(m), p_decision: decision, p_note: note || null });
     setBusy('');
     if (error) { toast.error('Couldn’t update', errText(error)); return; }
+    fetch('/api/notify-emails', { method: 'POST' }).catch(() => {});   // email the member now
     toast(decision === 'verified' ? `${m.p.full_name} is verified` : 'Sent back to the member', 'They’ve been notified.');
     setReject(null); reload(true); refreshCounts();
   };

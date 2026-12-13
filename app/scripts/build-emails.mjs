@@ -4,7 +4,7 @@
 //         supabase/email-templates/SUBJECTS.md (the subject line for each)
 //         supabase/email-templates/_preview.html (every email with sample data, for review)
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { AUTH_TEMPLATES, welcomeEmail, licenseReminderEmail } from '../api/_lib/emails.js';
+import { AUTH_TEMPLATES, welcomeEmail, licenseReminderEmail, messageEmail, verificationEmail, postsDigestEmail } from '../api/_lib/emails.js';
 
 const out = new URL('../supabase/email-templates/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -24,8 +24,9 @@ Regenerate after wording changes: \`node scripts/build-emails.mjs\`.
 |---|---|---|
 ${rows.join('\n')}
 
-The welcome email and license reminders are sent by our own code through Resend
-(api/welcome.js, api/license-reminders.js) and don't need pasting anywhere.
+The welcome, new message, verification, daily new-requests and license emails are sent by our
+own code through Resend (api/welcome.js, api/notify-emails.js, api/daily-emails.js) and don't
+need pasting anywhere.
 `);
 
 // preview with sample data in place of the {{ }} placeholders
@@ -38,6 +39,13 @@ const sample = (h) => h
 const all = [
   ...AUTH_TEMPLATES.map((t) => [t.dashboard, t.subject, sample(t.html())]),
   ...['family', 'socialworker', 'caregiver', 'agency'].map((r) => { const m = welcomeEmail(r, 'Maria Lopez'); return [`Welcome (${r})`, m.subject, m.html]; }),
+  (() => { const m = messageEmail('Maria Lopez', 'Aisha Rahman', '/portal/family/messages/sample'); return ['New message', m.subject, m.html]; })(),
+  (() => { const m = verificationEmail('Maria Lopez', true, '', '/portal/caregiver/verification'); return ['Verification approved', m.subject, m.html]; })(),
+  (() => { const m = verificationEmail('Maria Lopez', false, 'The photo of your license is blurry. Please upload a sharper copy where the license number is readable.', '/portal/caregiver/verification'); return ['Verification needs another look', m.subject, m.html]; })(),
+  (() => { const m = postsDigestEmail('Maria Lopez', [
+    { title: 'Weekday companion for my father', where: 'Queens', link: '/portal/caregiver/posts/1' },
+    { title: 'Postpartum doula and newborn help', where: 'Brooklyn', link: '/portal/caregiver/posts/2' },
+    { title: 'Saturday respite for Mom’s caregiver', where: 'Queens', link: '/portal/caregiver/posts/3' }]); return ['Daily new requests (caregivers)', m.subject, m.html]; })(),
   (() => { const m = licenseReminderEmail('Maria Lopez', 'February 2027', false); return ['License reminder', m.subject, m.html]; })(),
 ];
 const frames = all.map(([name, subject, html], i) => `<section id="e${i}"><h2>${name}</h2><p class="s">Subject: <b>${subject.replace(/</g, '&lt;')}</b></p><iframe title="${name}" srcdoc="${html.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe></section>`).join('\n');

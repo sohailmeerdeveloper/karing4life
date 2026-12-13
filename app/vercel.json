@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/license-reminders.js": {
+    "api/daily-emails.js": {
       "experimentalTriggers": [
         {
           "type": "schedule/v1beta"
@@ -10,10 +10,10 @@
     }
   },
   "schedules": {
-    "license-reminders": {
+    "daily-emails": {
       "schedule": "0 9 * * *",
       "timezone": "America/New_York",
-      "function": "api/license-reminders"
+      "function": "api/daily-emails"
     }
   },
   "rewrites": [

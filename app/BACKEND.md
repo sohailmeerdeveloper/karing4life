@@ -21,7 +21,8 @@ Everything runs on **Supabase** (database, sign-in, file storage, live chat) and
 | Admin tools: users, verification queue, reports, posts, logs, stats | `src/portal/admin/` |
 | **Auth emails** (confirm, magic link, reset, email change, invite, code, security alerts) | `supabase/email-templates/` |
 | **Welcome email** (sent once, per account type) | `api/welcome.js` |
-| License renewal reminders (daily) | `api/license-reminders.js` |
+| License renewal reminders + daily new-requests email (9:00) | `api/daily-emails.js`, `api/_lib/license.js`, `api/_lib/notify.js` |
+| New message / verification emails (every 2 min) | `api/notify-emails.js`, `supabase/email_notifications.sql` |
 
 ## How your data is protected
 
@@ -54,6 +55,7 @@ Everything runs on **Supabase** (database, sign-in, file storage, live chat) and
 
 ### 1. Database (once)
 Supabase → **SQL Editor** → New query → paste `supabase/security_and_scale.sql` → **Run**.
+Then the same for `supabase/email_notifications.sql` (email notifications).
 Then check it: `node scripts/backendtest.mjs` (should end with `0 failed`).
 The website works both before and after this step, so the order with the deploy doesn't matter.
 
@@ -73,7 +75,7 @@ The website works both before and after this step, so the order with the deploy 
   Preview them all: open `supabase/email-templates/_preview.html` in a browser.
 - **Sign In / Providers → Email**: *Confirm email* ON, *Secure email change* ON,
   minimum password length 8 with letters + digits. On Pro, also turn on *Leaked password protection*.
-- **URL Configuration**: Site URL `https://karing4life.com`; Redirect URLs `https://karing4life.com/**`.
+- **URL Configuration**: Site URL `https://www.karing4life.com`; Redirect URLs `https://www.karing4life.com/**` and `https://karing4life.com/**`.
 - **Rate Limits**: emails sent per hour → 100 (after custom SMTP is on).
 
 ### 4. Vercel → Project → Settings → Environment Variables (Production)
