@@ -254,6 +254,7 @@
   .aud-card { padding: var(--s5) var(--s6); }
   .aud-card .aud-foot { padding-top: var(--s5); }
   .care-tile { min-height: 0; padding: var(--s3) var(--s4); align-items: center; }
+  .care-tile.full .ct-desc { white-space: normal; }
   .care-tile .ct-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .care-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .care-tile > span:not(.icon-square):not(.ct-go) { min-width: 0; flex: 1; }

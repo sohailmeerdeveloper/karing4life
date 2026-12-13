@@ -147,7 +147,7 @@ export default function HomePage() {
             <div className="sh-main">
               <span className="eyebrow">Types of care</span>
               <h2 id="types-title">From skilled nursing to <span className="serif">a friendly visit.</span></h2>
-              <p>Thirteen kinds of care, posted by families and offered by caregivers across the state. Pick one to see matching requests.</p>
+              <p>Fourteen kinds of care, posted by families and offered by caregivers across the state. Pick one to see matching requests.</p>
             </div>
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function HomePage() {
               <CareTiles group="skilled" />
             </div>
             <div className="care-panel reveal">
-              <div className="care-panel-head"><div><h3>Non-skilled care</h3><p>Everyday support at home</p></div><span className="badge">6 types</span></div>
+              <div className="care-panel-head"><div><h3>Non-skilled care</h3><p>Everyday support at home</p></div><span className="badge">7 types</span></div>
               <CareTiles group="nonskilled" />
             </div>
           </div>

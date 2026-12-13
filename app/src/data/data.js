@@ -10,13 +10,14 @@ export const CARE = [
     { key: 'st', label: 'Speech Therapy', short: 'Speech Therapy', g: 'skilled', icon: 'speech', desc: 'Speech, language and swallowing, for children and adults.' },
     { key: 'ot', label: 'Occupational Therapy', short: 'Occupational Therapy', g: 'skilled', icon: 'hand', desc: 'Skills for daily living, from dressing to fine motor control.' },
     { key: 'edu', label: 'Educational Therapy', short: 'Educational Therapy', g: 'skilled', icon: 'book', desc: 'One-to-one learning support for children who learn differently.' },
-    { key: 'doula', label: 'Doula', short: 'Doula', g: 'skilled', icon: 'sprout', desc: 'Support before, during and after birth, at home.' },
+    { key: 'doula', label: 'Doula', short: 'Doula', g: 'skilled', icon: 'sprout', desc: 'Support before, during and after birth, at home. Support end-of-life transition.' },
     { key: 'companion', label: 'Companion Care', short: 'Companion Care', g: 'nonskilled', icon: 'coffee', desc: 'Conversation, outings, errands and meals together.' },
     { key: 'personal', label: 'Personal Care', short: 'Personal Care', g: 'nonskilled', icon: 'droplet', desc: 'Bathing, dressing, grooming and help moving around.' },
     { key: 'livein', label: 'Live-in Care', short: 'Live-in Care', g: 'nonskilled', icon: 'home', desc: 'Round-the-clock support from someone who lives in.' },
     { key: 'child', label: 'Newborn / Child Care', short: 'Newborn / Child Care', g: 'nonskilled', icon: 'smile', desc: 'Newborn care, nannies and help with little ones.' },
     { key: 'respite', label: 'Respite Care', short: 'Respite Care', g: 'nonskilled', icon: 'moon', desc: 'Short breaks so family caregivers can rest.' },
-    { key: 'occasional', label: 'Occasional Care', short: 'Occasional Care', g: 'nonskilled', icon: 'cal', desc: 'A visit here and there, whenever you need a hand.' }
+    { key: 'occasional', label: 'Occasional Care', short: 'Occasional Care', g: 'nonskilled', icon: 'cal', desc: 'A visit here and there, whenever you need a hand.' },
+    { key: 'hospice', label: 'Hospice/Palliative Care', short: 'Hospice/Palliative Care', g: 'nonskilled', icon: 'heart', desc: 'Comfort and companionship for serious illness and end of life.' }
   ];
 export const CARE_BY = {}; CARE.forEach(function (c) { CARE_BY[c.key] = c; });
 

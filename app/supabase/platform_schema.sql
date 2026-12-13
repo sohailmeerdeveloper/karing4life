@@ -55,7 +55,8 @@ insert into public.care_categories (key, label, grp, sort) values
   ('edu','Educational Therapy','skilled',6),('doula','Doula','skilled',7),
   ('companion','Companion Care','nonskilled',8),('personal','Personal Care','nonskilled',9),
   ('livein','Live-in Care','nonskilled',10),('child','Newborn / Child Care','nonskilled',11),
-  ('respite','Respite Care','nonskilled',12),('occasional','Occasional Care','nonskilled',13)
+  ('respite','Respite Care','nonskilled',12),('occasional','Occasional Care','nonskilled',13),
+  ('hospice','Hospice/Palliative Care','nonskilled',14)
 on conflict (key) do nothing;
 
 -- ---------- Users ----------
