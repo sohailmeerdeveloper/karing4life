@@ -28,6 +28,7 @@ export function errText(e) {
   if (!e) return '';
   const m = (e.message || String(e)).replace(/^QUOTA:\s*/, '');
   if (/Invalid login credentials/i.test(m)) return 'That email and password don’t match an account.';
+  if (/captcha/i.test(m)) return 'The security check didn’t go through. Please refresh the page and try again.';
   if (/JWT|token/i.test(m)) return 'Your session expired. Please sign in again.';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Can’t reach the server. Check your connection and try again.';
   if (/violates check constraint/i.test(m)) return 'One of the fields isn’t in the right format.';

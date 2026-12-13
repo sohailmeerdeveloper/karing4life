@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
+import { signInAs } from './_signin.mjs';
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, '')]; }));
 const mk = () => createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
 const sb = mk(), anon = mk();
@@ -13,7 +14,7 @@ await t('anon cannot search', anon.rpc('search_caregivers', { f: {} }), true);
 await t('anon cannot read posts', anon.from('posts').select('id').then((r) => ({ ...r, error: r.data?.length ? { message: 'leaked' } : null })));
 await t('anon cannot log_admin', anon.rpc('log_admin', { a: 'x', tt: 'x', tid: 'x' }), true);
 await t('anon cannot push_notification', anon.rpc('push_notification', { uid: '00000000-0000-0000-0000-000000000000', k: 'x', t: 'x', b: 'x', l: 'x' }), true);
-await sb.auth.signInWithPassword({ email: 'demo@karing4life.com', password: env.K4L_DEMO_PASSWORD || 'Karing4Life-Demo-2026' });
+await signInAs(admin, sb, 'demo@karing4life.com');   // works with CAPTCHA on (scripts/_signin.mjs)
 const me = (await sb.auth.getUser()).data.user.id;
 await t('family cooldown enforced', sb.rpc('create_post', { p: { as: 'family', title: 'Test post here', body: 'Testing the cooldown rule now', region_key: 'suffolk' } }), true);
 await t('agency post in unsubscribed region blocked', sb.rpc('create_post', { p: { as: 'agency', title: 'Test job here', body: 'Testing the region rule now', region_key: 'niagara' } }), true);

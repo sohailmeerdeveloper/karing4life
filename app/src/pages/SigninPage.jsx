@@ -74,6 +74,7 @@ export default function SigninPage() {
     const { error } = await supabase.auth.resetPasswordForEmail(v.value.trim(), { ...cap, redirectTo: window.location.origin + '/reset-password' });
     if (error && (error.status === 429 || /rate limit/i.test(error.message))) { toast.error('Too many requests', 'Please wait a few minutes before asking for another link.'); return; }
     if (error && /fetch|network/i.test(error.message)) { toast.error('Couldn’t send the link', 'Check your connection and try again.'); return; }
+    if (error) { toast.error('Couldn’t send the link', errText(error)); return; }
     toast('Check your inbox', 'If that email has an account, a reset link is on its way.'); setForgot(false);
   };
   return (

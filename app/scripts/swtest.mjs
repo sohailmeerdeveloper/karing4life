@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { signInAs } from './_signin.mjs';
 
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8')
   .split(/\r?\n/).filter((l) => /^[A-Z_0-9]+=/.test(l)).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, '')]; }));
@@ -16,7 +17,7 @@ const PW = 'SW-' + randomBytes(12).toString('base64url');
 
 let pass = 0, fail = 0;
 const check = (cond, what, extra) => { if (cond) { pass++; console.log('  ✓', what); } else { fail++; console.log('  ✗', what, extra ?? ''); } };
-const signIn = async (email, password) => { const c = client(); const { error } = await c.auth.signInWithPassword({ email, password }); if (error) throw new Error(email + ': ' + error.message); return c; };
+const signIn = (email) => signInAs(admin, client(), email);   // works with CAPTCHA on (scripts/_signin.mjs)
 
 async function cleanup() {
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
