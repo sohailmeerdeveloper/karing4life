@@ -58,14 +58,14 @@ Then check it: `node scripts/backendtest.mjs` (should end with `0 failed`).
 The website works both before and after this step, so the order with the deploy doesn't matter.
 
 ### 2. Resend (emails)
-1. Create an account at resend.com → **Domains** → add `karing4life.com` → add the DNS records it
+1. Create an account at resend.com → **Domains** → add `mail.karing4life.com` → add the DNS records it
    shows (SPF, DKIM, and the MX for bounces) where the domain's DNS is managed → wait for *Verified*.
 2. **API Keys** → create one with *Sending access*.
 
 ### 3. Supabase → Authentication
 - **Emails → SMTP Settings** → enable custom SMTP:
   host `smtp.resend.com`, port `465`, username `resend`, password = the Resend API key,
-  sender email `hello@karing4life.com`, sender name `Karing4Life`.
+  sender email `hello@mail.karing4life.com`, sender name `Karing4Life`.
   (Without this Supabase sends only ~2 emails an hour, from its own address.)
 - **Emails → Templates**: for each template paste the subject and the HTML file listed in
   `supabase/email-templates/SUBJECTS.md`. Under **Security**, turn on *Password changed*,
@@ -81,7 +81,7 @@ The website works both before and after this step, so the order with the deploy 
 |---|---|
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API keys → secret key |
 | `RESEND_API_KEY` | from step 2 |
-| `EMAIL_FROM` | `Karing4Life <hello@karing4life.com>` |
+| `EMAIL_FROM` | `Karing4Life <hello@mail.karing4life.com>` |
 | `EMAIL_REPLY_TO` | optional, defaults to `info@karing4life.com` |
 
 Redeploy after adding them. Until they're set, nothing breaks: welcome emails simply wait and go out

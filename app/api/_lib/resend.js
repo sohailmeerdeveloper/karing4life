@@ -1,5 +1,5 @@
 // Sends one email through Resend (https://resend.com). Needs RESEND_API_KEY and EMAIL_FROM
-// (or the older REMINDER_FROM), e.g. "Karing4Life <hello@karing4life.com>", on a domain
+// (or the older REMINDER_FROM), e.g. "Karing4Life <hello@mail.karing4life.com>", on a domain
 // verified in Resend. EMAIL_REPLY_TO is optional (defaults to info@karing4life.com).
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && (process.env.EMAIL_FROM || process.env.REMINDER_FROM));
 

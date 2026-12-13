@@ -6,7 +6,7 @@
 //   VITE_SUPABASE_URL      already set for the site
 //   SUPABASE_SECRET_KEY    Supabase secret key (server only, never VITE_-prefixed)
 //   RESEND_API_KEY         email sending (Resend)
-//   EMAIL_FROM             e.g. "Karing4Life <hello@karing4life.com>" on a domain verified in Resend
+//   EMAIL_FROM             e.g. "Karing4Life <hello@mail.karing4life.com>" on a domain verified in Resend
 //                          (REMINDER_FROM still works as the old name)
 import { handleSchedule } from '@vercel/schedules';
 import { createClient } from '@supabase/supabase-js';
