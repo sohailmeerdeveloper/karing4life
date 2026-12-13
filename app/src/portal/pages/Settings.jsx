@@ -67,7 +67,7 @@ export default function Settings() {
   };
   const changePw = async (e) => {
     e.preventDefault();
-    if (pw.a.length < 8) { toast.error('Password too short', 'Use at least 8 characters.'); return; }
+    if (pw.a.length < 8 || !(/[A-Za-z]/.test(pw.a) && /\d/.test(pw.a))) { toast.error('Password too weak', 'Use at least 8 characters, with letters and numbers.'); return; }
     if (pw.a !== pw.b) { toast.error('Passwords don’t match'); return; }
     setBusy('pw');
     const { error } = await supabase.auth.updateUser({ password: pw.a });

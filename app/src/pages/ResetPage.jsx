@@ -22,7 +22,7 @@ export default function ResetPage() {
     e.preventDefault();
     const a = e.currentTarget.elements.rPw.value, b = e.currentTarget.elements.rPw2.value;
     setErr('');
-    if (a.length < 8) { setErr('Use at least 8 characters.'); return; }
+    if (a.length < 8 || !(/[A-Za-z]/.test(a) && /\d/.test(a))) { setErr('Use at least 8 characters, with letters and numbers.'); return; }
     if (a !== b) { setErr('The two passwords don’t match.'); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: a });
@@ -43,7 +43,7 @@ export default function ResetPage() {
           </>)}
           {ready && (
             <form onSubmit={submit} style={{ marginTop: 24, display: 'grid', gap: 16 }} noValidate>
-              <div className="field"><label htmlFor="rPw">New password</label><div className="pw-wrap"><input className="input" id="rPw" type="password" autoComplete="new-password" minLength={8} required /><PwToggle target="rPw" /></div><div className="hint">At least 8 characters.</div></div>
+              <div className="field"><label htmlFor="rPw">New password</label><div className="pw-wrap"><input className="input" id="rPw" type="password" autoComplete="new-password" minLength={8} required /><PwToggle target="rPw" /></div><div className="hint">At least 8 characters, with letters and numbers.</div></div>
               <div className="field"><label htmlFor="rPw2">Repeat it</label><input className="input" id="rPw2" type="password" autoComplete="new-password" required /></div>
               {err && <p className="form-err" role="alert">{err}</p>}
               <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>

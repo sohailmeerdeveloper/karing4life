@@ -20,7 +20,7 @@ function fieldError(el) {
   if (el.type === 'checkbox') return el.required && !el.checked ? MISSING[el.id] || 'Please tick this box.' : '';
   if (el.required && !v) return MISSING[el.id] || 'This field is required.';
   if (!v) return '';
-  if (el.id === 'jPw' && el.value.length < 8) return 'Use at least 8 characters.';
+  if (el.id === 'jPw' && (el.value.length < 8 || !(/[A-Za-z]/.test(el.value) && /\d/.test(el.value)))) return 'Use at least 8 characters, with letters and numbers.';
   if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That doesn’t look like an email address.';
   if (el.id === 'fZip' && !/^\d{5}$/.test(v)) return 'Enter a 5-digit ZIP code.';
   if (el.id === 'aEin' && !/^\d{2}-?\d{7}$/.test(v)) return 'Use the 9-digit format 12-3456789.';
@@ -152,7 +152,7 @@ export default function JoinPage() {
                   <input className="input" id="jPw" type="password" autoComplete="new-password" minLength="8" required />
                   <PwToggle target="jPw" />
                 </div>
-                {errs.jPw ? <FieldErr id="jPw" errs={errs} /> : <div className="hint">At least 8 characters.</div>}
+                {errs.jPw ? <FieldErr id="jPw" errs={errs} /> : <div className="hint">At least 8 characters, with letters and numbers.</div>}
               </div>
               {role === 'family' && (
               <div className="role-fields active" data-role="family">
