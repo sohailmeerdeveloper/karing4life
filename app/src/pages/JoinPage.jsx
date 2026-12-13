@@ -6,6 +6,7 @@ import { ROLE_COPY, R, CARE_BY } from '../data/data.js';
 import { toast } from '../lib/toast.jsx';
 import { useNavigate } from 'react-router-dom';
 import { supabase, errText } from '../lib/supabase.js';
+import { captcha } from '../lib/captcha.js';
 import { PRELAUNCH } from '../lib/config.js';
 import { openPrelaunch } from '../lib/prelaunch.js';
 import { GoogleButton } from '../components/GoogleButton.jsx';
@@ -81,9 +82,11 @@ export default function JoinPage() {
     const val = (id) => form.querySelector('#' + id)?.value?.trim() || '';
     if (PRELAUNCH) { openPrelaunch('signup', val('jEmail')); return; }
     setBusy(true);
+    let cap;
+    try { cap = await captcha(); } catch (err) { setBusy(false); toast.error('Couldn’t create your account', err.message); return; }
     const { data, error } = await supabase.auth.signUp({
       email: val('jEmail'), password: form.querySelector('#jPw').value,
-      options: { emailRedirectTo: window.location.origin + '/portal', data: { role, full_name: val('jName'), business_name: val('aBiz'), credential: val('sCred'), organization: val('sOrg') } },
+      options: { ...cap, emailRedirectTo: window.location.origin + '/portal', data: { role, full_name: val('jName'), business_name: val('aBiz'), credential: val('sCred'), organization: val('sOrg') } },
     });
     setBusy(false);
     if (error) { toast.error('Couldn’t create your account', errText(error)); return; }

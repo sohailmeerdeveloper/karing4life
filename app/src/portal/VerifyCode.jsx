@@ -7,6 +7,7 @@
    The code arrives in the Supabase "Magic link" email (our template shows it as a code). */
 import { useEffect, useRef, useState } from 'react';
 import { supabase, errText } from '../lib/supabase.js';
+import { captcha } from '../lib/captcha.js';
 import { Btn, Modal, PIcon } from './ui.jsx';
 
 let open = null;
@@ -27,7 +28,9 @@ export function VerifyCodeHost() {
 
   async function send(email) {
     setState('sending'); setErr('');
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    let cap;
+    try { cap = await captcha(); } catch (e) { setState(''); setErr(e.message); return; }
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { ...cap, shouldCreateUser: false } });
     setState('');
     if (error) { setErr(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : errText(error)); return; }
     setWait(RESEND_AFTER);

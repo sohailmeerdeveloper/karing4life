@@ -5,6 +5,7 @@ import { LogoImg } from '../components/bits.jsx';
 import { PwToggle } from '../components/PwToggle.jsx';
 import { toast } from '../lib/toast.jsx';
 import { supabase, errText, setRemember } from '../lib/supabase.js';
+import { captcha } from '../lib/captcha.js';
 import { EMAIL_RE } from '../lib/waitlist.js';
 import { useAuth } from '../lib/auth.jsx';
 import { PRELAUNCH } from '../lib/config.js';
@@ -35,7 +36,9 @@ export default function SigninPage() {
     if (!EMAIL_RE.test(em.value.trim())) { em.focus(); setErr('That doesn’t look like an email address.'); return; }
     setBusy(true);
     setRemember(e.currentTarget.elements.sKeep.checked);
-    const { data, error } = await supabase.auth.signInWithPassword({ email: em.value.trim(), password: pw.value });
+    let cap;
+    try { cap = await captcha(); } catch (err) { setBusy(false); setErr(err.message); return; }
+    const { data, error } = await supabase.auth.signInWithPassword({ email: em.value.trim(), password: pw.value, options: cap });
     if (error && /email not confirmed/i.test(error.message)) {
       setBusy(false); setUnconfirmed(em.value.trim());
       setErr('Please confirm your email first. We sent you a link when you signed up.'); return;
@@ -54,7 +57,9 @@ export default function SigninPage() {
     navigate(dest, { replace: true });
   };
   const resendConfirm = async () => {
-    const { error } = await supabase.auth.resend({ type: 'signup', email: unconfirmed, options: { emailRedirectTo: window.location.origin + '/portal' } });
+    let cap;
+    try { cap = await captcha(); } catch (err) { toast.error('Couldn’t send the link', err.message); return; }
+    const { error } = await supabase.auth.resend({ type: 'signup', email: unconfirmed, options: { ...cap, emailRedirectTo: window.location.origin + '/portal' } });
     if (error && (error.status === 429 || /rate limit|seconds/i.test(error.message))) { toast.error('Please wait a moment', 'You can ask for another link in a minute.'); return; }
     if (error) { toast.error('Couldn’t send the link', errText(error)); return; }
     toast('Confirmation link sent', 'Check your inbox (and spam folder) for an email from Karing4Life.'); setUnconfirmed('');
@@ -64,7 +69,9 @@ export default function SigninPage() {
     if (!v.value.trim()) { v.focus(); setFpErr('Enter your email. We’ll send the reset link there.'); return; }
     if (!EMAIL_RE.test(v.value.trim())) { v.focus(); setFpErr('That doesn’t look like an email address. Check it and try again.'); return; }
     setFpErr('');
-    const { error } = await supabase.auth.resetPasswordForEmail(v.value.trim(), { redirectTo: window.location.origin + '/reset-password' });
+    let cap;
+    try { cap = await captcha(); } catch (err) { toast.error('Couldn’t send the link', err.message); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(v.value.trim(), { ...cap, redirectTo: window.location.origin + '/reset-password' });
     if (error && (error.status === 429 || /rate limit/i.test(error.message))) { toast.error('Too many requests', 'Please wait a few minutes before asking for another link.'); return; }
     if (error && /fetch|network/i.test(error.message)) { toast.error('Couldn’t send the link', 'Check your connection and try again.'); return; }
     toast('Check your inbox', 'If that email has an account, a reset link is on its way.'); setForgot(false);
