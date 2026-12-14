@@ -30,17 +30,26 @@ export function PortalProvider({ role, children }) {
     const next = { messages: mine.filter((c) => isUnread(c, me)).length, notifications: notifs || 0 };
     if (role === 'admin' && roles.includes('admin')) {
       const [a, b, c, d] = await Promise.all([
-        supabase.from('verification_documents').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('verification_documents').select('user_id').eq('status', 'pending').limit(1000),
         supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'),
         supabase.from('posts').select('id', { count: 'exact', head: true }).eq('flagged', true).neq('status', 'hidden'),
         supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
       ]);
-      Object.assign(next, { queue: a.count || 0, reports: b.count || 0, flagged: c.count || 0, contacts: d.count || 0 });
+      // the queue shows one card per member, so the badge counts members, not documents (QA R5 F5)
+      Object.assign(next, { queue: new Set((a.data || []).map((x) => x.user_id)).size, reports: b.count || 0, flagged: c.count || 0, contacts: d.count || 0 });
     }
     setCounts((c) => ({ ...c, ...next }));
   }, [me, role, roles]);
 
   useEffect(() => { refreshCounts(); }, [refreshCounts]);
+  // admin queues (verification, reports, contact inbox) have no live feed: re-count on focus and every minute
+  useEffect(() => {
+    if (role !== 'admin') return;
+    const onFocus = () => { if (document.visibilityState === 'visible') refreshCounts(); };
+    const iv = setInterval(onFocus, 60000);
+    document.addEventListener('visibilitychange', onFocus); window.addEventListener('focus', onFocus);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', onFocus); window.removeEventListener('focus', onFocus); };
+  }, [role, refreshCounts]);
 
   const [catV, setTick] = useState(0);
   useEffect(() => { const off = onCatalog(() => setTick((t) => t + 1)); syncCatalog(); return off; }, []);

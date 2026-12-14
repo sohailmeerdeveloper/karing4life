@@ -1,6 +1,7 @@
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.jsx';
 import { supabase } from '../lib/supabase.js';
+import { PRELAUNCH } from '../lib/config.js';
 import { CtaBand, AUDIENCE_TILES } from '../components/bits.jsx';
 
 export default function ContactPage() {
@@ -98,7 +99,9 @@ export default function ContactPage() {
                 <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-user-plus" /></svg></span>
                 <div>
                   <h3>Looking to join?</h3>
-                  <p>Families can <a href="/join?role=family">post a care request</a> right away. Caregivers and agencies can <a href="/join">create a profile</a> in about two minutes.</p>
+                  {PRELAUNCH
+                    ? <p>Accounts open at launch. <a href="/join">Leave your email</a> and we’ll tell you the moment families, caregivers and agencies can join.</p>
+                    : <p>Families can <a href="/join?role=family">post a care request</a> right away. Caregivers and agencies can <a href="/join">create a profile</a> in about two minutes.</p>}
                 </div>
               </div>
               <div className="point">

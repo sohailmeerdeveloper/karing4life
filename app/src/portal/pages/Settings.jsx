@@ -48,7 +48,7 @@ export default function Settings() {
     await refresh(); toast('Profile saved');
   };
   const savePrefs = async (k, v) => {
-    const next = { ...prefs, [k]: v }; setPrefs(next);
+    const next = { ...prefs, guides: profile?.settings?.guides, [k]: v }; setPrefs(next);   // keep the account's tour flags
     const { error } = await supabase.from('profiles').update({ settings: next }).eq('id', me);
     if (error) toast.error('Couldn’t save', errText(error)); else toast('Preferences updated');
   };
@@ -73,7 +73,7 @@ export default function Settings() {
     if (pw.a.length < 8 || !(/[A-Za-z]/.test(pw.a) && /\d/.test(pw.a))) { toast.error('Password too weak', 'Use at least 8 characters, with letters and numbers.'); return; }
     if (pw.a !== pw.b) { toast.error('Passwords don’t match'); return; }
     setBusy('pw');
-    if (!(await verifyIdentity({ email: user.email, action: 'change your password' }))) { setBusy(''); return; }
+    if (!(await verifyIdentity({ email: user.email, action: 'change your password' }))) { setBusy(''); setPw({ a: '', b: '' }); return; }
     const { error } = await supabase.auth.updateUser({ password: pw.a });
     setBusy('');
     if (error) { toast.error('Couldn’t change password', errText(error)); return; }

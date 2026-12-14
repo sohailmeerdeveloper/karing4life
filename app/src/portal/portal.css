@@ -316,8 +316,8 @@ a.check-item:hover { border-color: var(--olive); background: var(--olive-50); co
 .tag-s .pi { width: 14px; height: 14px; color: var(--olive); }
 
 /* ---------- Avatar ---------- */
-.pav { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; background: var(--sand-100); color: var(--ink); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
-.pav img { width: 100%; height: 100%; object-fit: cover; }
+.pav { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; background: var(--sand-100); color: var(--ink); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
+.pav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* absolute: a just-uploaded image never sizes the box to 0 (QA R5 F4) */
 .pav.c1 { background: var(--olive-100); } .pav.c2 { background: var(--sand-100); } .pav.c3 { background: #E7E1CF; } .pav.c4 { background: #DDE6D0; }
 .pav.sq { border-radius: 12px; }
 .pav-xs { width: 28px; height: 28px; font-size: 11px; }

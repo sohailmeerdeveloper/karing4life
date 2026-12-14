@@ -7,7 +7,7 @@ import { BarChart, LineChart, HBars } from '../charts.jsx';
 import { ROLE_BADGE } from './Users.jsx';
 
 export default function AdminHome() {
-  const { base } = usePortal();
+  const { base, counts } = usePortal();
   const { data, loading, reload } = useAsync(async () => {
     const [stats, users, logs] = await Promise.all([
       q(supabase.rpc('admin_stats')),
@@ -31,7 +31,7 @@ export default function AdminHome() {
         </div>
 
         <div className="grid-3" style={{ marginBottom: 20 }}>
-          {[['shieldCheck', 'Verifications waiting', s.pending_verifications, '/verification', 'Review IDs, licenses and references'],
+          {[['shieldCheck', 'Members waiting for verification', counts.queue ?? s.pending_verifications, '/verification', 'Review IDs, licenses and references'],
             ['flag', 'Open reports', s.open_reports, '/reports', 'Members flagged by others'],
             ['edit', 'Posts flagged for review', s.flagged_posts, '/posts?f=flagged', 'Edited several times']].map(([ic, l, n, to, sub]) => (
             <Link key={l} to={base + to} className={'check-item' + (n ? '' : ' done')} style={{ padding: 16 }}>

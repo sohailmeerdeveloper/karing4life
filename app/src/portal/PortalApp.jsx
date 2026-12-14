@@ -75,6 +75,7 @@ const ROUTES = {
     <Route path="profile" element={<P.CgProfile />} />
     <Route path="regions" element={<P.Regions />} />
     <Route path="posts" element={<P.Feed />} />
+    <Route path="find" element={<Navigate to="/portal/caregiver/posts" replace />} />
     <Route path="posts/:id" element={<P.PostView />} />
     <Route path="verification" element={<P.Verification />} />
     <Route path="billing" element={<P.Billing />} />
@@ -132,10 +133,10 @@ function RolePortal() {
 }
 
 function Home() {
-  const { roles } = useAuth();
+  const { roles, user } = useAuth();
   let last = null;
-  try { last = localStorage.getItem('k4l-role'); } catch { /* */ }
-  const r = roles.includes(last) ? last : roles[0];
+  try { last = localStorage.getItem('k4l-role-' + user?.id); } catch { /* */ }   // per account (QA R5 F6)
+  const r = roles.includes(last) ? last : roles.includes('admin') ? 'admin' : roles[0];
   return <Navigate to={'/portal/' + r} replace />;
 }
 

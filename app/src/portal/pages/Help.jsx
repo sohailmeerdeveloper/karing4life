@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useAuth } from '../../lib/auth.jsx';
+import { supabase } from '../../lib/supabase.js';
 import { Btn, Card, Modal, PageHead, PIcon } from '../ui.jsx';
 import { usePortal } from '../context.jsx';
 import { SUPPORT_EMAIL } from '../../lib/config.js';
@@ -40,13 +42,28 @@ const GUIDE = {
     ['chart', 'Revenue & settings', 'Track subscriptions and revenue, handle refunds, and change prices, quotas and regions.'],
   ],
 };
-const KEY = (r) => 'k4l-guide-' + r;
-export const hasSeenGuide = (r) => { try { return !!localStorage.getItem(KEY(r)); } catch { return true; } };
+/* "Tour seen" belongs to the account, not the browser (QA R5 F6): it's saved in profiles.settings.guides,
+   with a per-user local copy so it never re-opens while that save is on its way. */
+const KEY = (uid, r) => `k4l-guide-${uid}-${r}`;
+export const hasSeenGuide = (r, profile) => {
+  if (!profile) return true;   // not loaded yet: don't pop the tour
+  if (profile.settings?.guides?.[r]) return true;
+  try { return !!localStorage.getItem(KEY(profile.id, r)); } catch { return true; }
+};
+async function markGuideSeen(profile, r, refresh) {
+  if (!profile) return;
+  try { localStorage.setItem(KEY(profile.id, r), '1'); } catch { /* */ }
+  if (profile.settings?.guides?.[r]) return;
+  const settings = { ...(profile.settings || {}), guides: { ...(profile.settings?.guides || {}), [r]: true } };
+  const { error } = await supabase.from('profiles').update({ settings }).eq('id', profile.id);
+  if (!error) refresh?.();
+}
 
 export function WelcomeGuide({ open, onClose, role }) {
   const [i, setI] = useState(0);
+  const { profile, refresh } = useAuth();
   const steps = GUIDE[role] || GUIDE.family;
-  const close = () => { try { localStorage.setItem(KEY(role), '1'); } catch { /* */ } setI(0); onClose(); };
+  const close = () => { markGuideSeen(profile, role, refresh); setI(0); onClose(); };
   const s = steps[i];
   const last = i === steps.length - 1;
   return (

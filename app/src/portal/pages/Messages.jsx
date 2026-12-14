@@ -261,8 +261,8 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
         <div className="chat-ctx">
           <PIcon name={post ? 'list' : 'info'} />
           <span>
-            {post ? <>About: <Link to={postLink}><strong>{post.title}</strong></Link></> : null}
-            {isRequester(role) && (conv.counted ? <> · Used 1 of your contacts</> : conv.user_a !== me ? <> · Free: the caregiver reached out first</> : null)}
+            {post ? <>About: <Link to={postLink}><strong>{post.title}</strong></Link></> : conv.post_id ? <>About: a post that has been deleted</> : null}
+            {isRequester(role) && (conv.counted ? <>{conv.post_id ? ' · ' : ''}Used 1 of your contacts</> : conv.user_a !== me ? <>{conv.post_id ? ' · ' : ''}Free: the caregiver reached out first</> : null)}
           </span>
         </div>
       )}

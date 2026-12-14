@@ -21,7 +21,7 @@ function useOutside(ref, on, active) {
 }
 
 function RoleSwitch() {
-  const { roles } = useAuth();
+  const { roles, user } = useAuth();
   const { role } = usePortal();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ function RoleSwitch() {
       {open && (
         <div className="role-menu" role="menu">
           {roles.map((r) => (
-            <button key={r} role="menuitem" className={r === role ? 'on' : ''} onClick={() => { setOpen(false); try { localStorage.setItem('k4l-role', r); } catch { /* */ } navigate('/portal/' + r); }}>
+            <button key={r} role="menuitem" className={r === role ? 'on' : ''} onClick={() => { setOpen(false); try { localStorage.setItem('k4l-role-' + user?.id, r); } catch { /* */ } navigate('/portal/' + r); }}>
               <PIcon name={ROLE_META[r].icon} />{ROLE_META[r].title}
             </button>
           ))}
@@ -132,7 +132,7 @@ function Count({ k }) {
 
 export default function PortalLayout() {
   const { role, base, counts } = usePortal();
-  const { signOut } = useAuth();
+  const { signOut, profile } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [more, setMore] = useState(false);
@@ -146,7 +146,12 @@ export default function PortalLayout() {
   useEffect(() => { setMore(false); window.scrollTo({ top: 0 }); }, [pathname]);
   const label = current?.label || (sub.startsWith('onboarding') ? 'Set up your profile' : '');
   useEffect(() => { document.title = (label || 'Portal') + ' · Karing4Life'; }, [label]);
-  useEffect(() => { if (!hasSeenGuide(role)) setTimeout(() => setGuide(true), 600); }, [role]);
+  const pid = profile?.id;
+  useEffect(() => {
+    if (!pid || hasSeenGuide(role, profile)) return;
+    const t = setTimeout(() => setGuide(true), 600);
+    return () => clearTimeout(t);
+  }, [role, pid]);   // eslint-disable-line react-hooks/exhaustive-deps
   // keep tooltips on screen: anchor them to the element's edge when it sits near a screen edge
   useEffect(() => {
     const on = (e) => {

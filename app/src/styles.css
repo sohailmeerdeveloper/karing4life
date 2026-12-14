@@ -1182,3 +1182,4 @@ html { scrollbar-width: thin; scrollbar-color: rgba(var(--olive-rgb), .38) trans
 /* Cloudflare Turnstile box (src/lib/captcha.js): only shows when Cloudflare needs a tick */
 .cf-check { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000; }
 .cf-check:empty { display: none; }
+.cf-note { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--paper, #fff); color: var(--ink, #222); font-size: 14px; font-weight: 600; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.15); }

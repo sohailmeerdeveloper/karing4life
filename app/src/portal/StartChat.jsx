@@ -23,6 +23,10 @@ export default function StartChat({ open, onClose, other, postId }) {
   const [existing, setExisting] = useState(null);
   const [quotaHit, setQuotaHit] = useState(false);
 
+  /* A draft belongs to one recipient: never carry it over to someone else (QA R5 F2). */
+  const otherId = other?.id;
+  useEffect(() => { setText(''); setExisting(null); setQuotaHit(false); }, [otherId]);
+
   useEffect(() => {
     if (!open || !other) return;
     setQuotaHit(false);

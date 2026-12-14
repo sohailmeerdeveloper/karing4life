@@ -52,6 +52,12 @@ export default function JoinPage() {
     navigate(want && roles.includes(want) && q.toString() ? `/portal/${want}/find?${q}` : '/portal', { replace: true });
   }, [ready, user, profile, roles, params.role, params.care, params.region, navigate]);
   useEffect(() => { if (ROLE_COPY[params.role]) setRole(params.role); setFormKey((k) => k + 1); }, [params.role, params.region, params.care]);
+  // Sign-up is closed before launch: every Join link opens the "Launching soon" popup right away (QA R5 F1)
+  useEffect(() => {
+    if (!PRELAUNCH || !ready || user) return;
+    const t = setTimeout(() => openPrelaunch('signup'), 150);
+    return () => clearTimeout(t);
+  }, [ready, user, params.role]);
   const region = R[params.region] ? params.region : '';
   const care = CARE_BY[params.care] ? params.care : '';
   const copy = ROLE_COPY[role];

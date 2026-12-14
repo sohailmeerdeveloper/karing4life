@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
@@ -30,6 +30,7 @@ export default function VerifyQueue() {
     docs.forEach((d) => by[d.user_id]?.docs.push(d));
     return Object.values(by).filter((x) => x.docs.length);
   }, [tab]);
+  useEffect(() => { refreshCounts(); }, [data, refreshCounts]);   // keep the sidebar badge in step with what the page shows
 
   const kindOf = (m) => (m.cg ? 'caregiver' : m.ag ? 'agency' : m.sw ? 'socialworker' : 'family');
   const decide = async (m, decision, note) => {
@@ -57,7 +58,7 @@ export default function VerifyQueue() {
                 <div><strong>{m.ag?.business_name || m.p.full_name}</strong><div className="small muted">{m.p.roles.filter((r) => r !== 'admin').map((r) => ROLE_BADGE[r]).join(' · ')}{m.cg?.credential ? ' · ' + m.cg.credential : ''}{m.sw ? ' · ' + m.sw.credential : ''}{m.p.town ? ' · ' + m.p.town : ''}</div></div>
               </Link>
               {tab === 'pending' && <div className="flex">
-                <Btn size="sm" variant="soft-danger" icon="x" onClick={() => setReject({ m, note: '' })}>Reject</Btn>
+                <Btn size="sm" variant="soft-danger" icon="x" onClick={() => setReject({ m, note: '' })}>Send back</Btn>
                 <Btn size="sm" variant="success" icon="check" loading={busy === m.p.id + 'verified'} onClick={() => decide(m, 'verified')}>Approve</Btn>
               </div>}
             </div>
@@ -81,7 +82,7 @@ export default function VerifyQueue() {
           </Card>
         ))}</div>
       )}
-      <Modal open={!!reject} onClose={() => setReject(null)} title="Ask for another document" icon="alert"
+      <Modal open={!!reject} onClose={() => setReject(null)} title="Send back: ask for another document" icon="alert"
         footer={<><Btn variant="ghost" onClick={() => setReject(null)}>Cancel</Btn><Btn variant="danger" icon="send" loading={busy.endsWith('rejected')} onClick={() => decide(reject.m, 'rejected', reject.note)}>Send to member</Btn></>}>
         {reject && <Field label="What should they fix?" hint="The member sees this in their notifications.">{(id) => <textarea id={id} className="pta" autoFocus value={reject.note} onChange={(e) => setReject({ ...reject, note: e.target.value })} placeholder="e.g. The license photo is cut off. Please upload the full page." />}</Field>}
       </Modal>

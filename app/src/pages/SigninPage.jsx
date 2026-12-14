@@ -5,7 +5,7 @@ import { LogoImg } from '../components/bits.jsx';
 import { PwToggle } from '../components/PwToggle.jsx';
 import { toast } from '../lib/toast.jsx';
 import { supabase, errText, setRemember } from '../lib/supabase.js';
-import { captcha } from '../lib/captcha.js';
+import { captcha, prepareCaptcha } from '../lib/captcha.js';
 import { EMAIL_RE } from '../lib/waitlist.js';
 import { useAuth } from '../lib/auth.jsx';
 import { PRELAUNCH } from '../lib/config.js';
@@ -28,6 +28,8 @@ export default function SigninPage() {
   const dest = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/^\/(signin|join)\b/.test(next) ? next : '/portal';
 
   useEffect(() => { if (ready && user) navigate(dest, { replace: true }); }, [ready, user, dest, navigate]);
+  // start the Cloudflare check while they type, so "Sign in" doesn't wait for it (QA R5 F7)
+  useEffect(() => { if (ready && !user) prepareCaptcha(); }, [ready, user]);
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -47,7 +49,7 @@ export default function SigninPage() {
     if (error) {
       setBusy(false);
       setErr(/Invalid login credentials/i.test(error.message) ? 'Incorrect email or password.' : errText(error) || 'Couldn’t sign you in. Please try again.');
-      pw.value = ''; pw.focus(); return;
+      pw.value = ''; pw.focus(); prepareCaptcha(); return;
     }
     const { data: p } = await supabase.from('profiles').select('status').eq('id', data.user.id).maybeSingle();
     if (p?.status === 'suspended') {

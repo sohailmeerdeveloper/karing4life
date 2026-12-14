@@ -7,7 +7,7 @@
    The code arrives in the Supabase "Magic link" email (our template shows it as a code). */
 import { useEffect, useRef, useState } from 'react';
 import { supabase, errText } from '../lib/supabase.js';
-import { captcha } from '../lib/captcha.js';
+import { captcha, prepareCaptcha } from '../lib/captcha.js';
 import { Btn, Modal, PIcon } from './ui.jsx';
 
 let open = null;
@@ -40,6 +40,7 @@ export function VerifyCodeHost() {
       return;
     }
     setWait(RESEND_AFTER);
+    prepareCaptcha();   // a resend after the 60 s wait then goes out at once
     setTimeout(() => input.current?.focus(), 60);
   }
   const close = (ok) => { req?.res(ok); setReq(null); };

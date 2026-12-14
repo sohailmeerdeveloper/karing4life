@@ -151,7 +151,7 @@ export function Avatar({ name, url, size, square }) {
   const c = 'c' + ((name || '').length % 4 + 1);
   return (
     <span className={`pav ${c}${size ? ' pav-' + size : ''}${square ? ' sq' : ''}`} aria-hidden="true">
-      {url ? <img src={url} alt="" loading="lazy" /> : initials(name)}
+      {url ? <img key={url} src={url} alt="" loading="lazy" decoding="async" /> : initials(name)}
     </span>
   );
 }
