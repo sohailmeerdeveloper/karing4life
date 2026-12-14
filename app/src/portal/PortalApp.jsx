@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { useAuth, justSignedOut } from '../lib/auth.jsx';
+import { errText } from '../lib/supabase.js';
 import { PortalProvider } from './context.jsx';
 import PortalLayout from './PortalLayout.jsx';
 import { Btn } from './ui.jsx';
@@ -139,8 +140,23 @@ function Home() {
 }
 
 export default function PortalApp() {
-  const { ready, user, profile, signOut } = useAuth();
+  const { ready, user, profile, signOut, loadErr, refresh } = useAuth();
   const loc = useLocation();
+  if (ready && user && !profile && loadErr) {
+    // signed in, but the account couldn't be loaded: never leave them on a spinner
+    return (
+      <div className="p-loading" style={{ padding: 24 }}>
+        <div className="card" style={{ maxWidth: 440, textAlign: 'center' }}>
+          <h2>We couldn’t open your account</h2>
+          <p className="muted" style={{ margin: '8px 0 16px' }}>{errText(loadErr)} Try again, or sign out and sign back in.</p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <Btn variant="primary" onClick={refresh}>Try again</Btn>
+            <Btn variant="ghost" onClick={signOut}>Sign out</Btn>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!ready || (user && !profile)) return <Boot />;
   if (!user) return <Navigate to={justSignedOut() ? '/' : '/signin?next=' + encodeURIComponent(loc.pathname)} replace />;
   if (profile.status === 'suspended' || !profile.roles?.length) {

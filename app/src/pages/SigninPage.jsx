@@ -21,7 +21,8 @@ export default function SigninPage() {
   const [unconfirmed, setUnconfirmed] = useState('');   // email that signed in before confirming
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [fpErr, setFpErr] = useState('');   // forgot-password field error, shown under the field like /join
+  const [fpErr, setFpErr] = useState('');
+  const [fpBusy, setFpBusy] = useState(false);   // forgot password: security check + request in flight   // forgot-password field error, shown under the field like /join
   const fpRef = useRef(null);
   // only our own pages (e.g. /portal/…, /kommunity), never another site or the auth pages themselves
   const dest = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/^\/(signin|join)\b/.test(next) ? next : '/portal';
@@ -69,9 +70,12 @@ export default function SigninPage() {
     if (!v.value.trim()) { v.focus(); setFpErr('Enter your email. We’ll send the reset link there.'); return; }
     if (!EMAIL_RE.test(v.value.trim())) { v.focus(); setFpErr('That doesn’t look like an email address. Check it and try again.'); return; }
     setFpErr('');
+    if (fpBusy) return;
+    setFpBusy(true);
     let cap;
-    try { cap = await captcha(); } catch (err) { toast.error('Couldn’t send the link', err.message); return; }
+    try { cap = await captcha(); } catch (err) { setFpBusy(false); toast.error('Couldn’t send the link', err.message); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(v.value.trim(), { ...cap, redirectTo: window.location.origin + '/reset-password' });
+    setFpBusy(false);
     if (error && (error.status === 429 || /rate limit/i.test(error.message))) { toast.error('Too many requests', 'Please wait a few minutes before asking for another link.'); return; }
     if (error && /fetch|network/i.test(error.message)) { toast.error('Couldn’t send the link', 'Check your connection and try again.'); return; }
     if (error) { toast.error('Couldn’t send the link', errText(error)); return; }
@@ -105,7 +109,7 @@ export default function SigninPage() {
                 <label className="sr-only" htmlFor="fpEmail">Email for password reset</label>
                 <input ref={fpRef} className="input" id="fpEmail" type="email" placeholder="you@example.com" style={{ height: '44px' }}
                   aria-invalid={fpErr ? 'true' : undefined} aria-describedby={fpErr ? 'fpEmail-err' : undefined} onInput={() => fpErr && setFpErr('')} />
-                <button className="btn btn-primary btn-sm" type="button" id="fpSend" onClick={sendReset} style={{ '--bh': '44px' }}>Send link</button>
+                <button className="btn btn-primary btn-sm" type="button" id="fpSend" onClick={sendReset} disabled={fpBusy} aria-busy={fpBusy || undefined} style={{ '--bh': '44px' }}>{fpBusy ? 'Sending…' : 'Send link'}</button>
               </div>
               {fpErr && <div className="field-err" id="fpEmail-err" role="alert">{fpErr}</div>}
             </div>

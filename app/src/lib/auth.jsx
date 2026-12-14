@@ -24,12 +24,27 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [extra, setExtra] = useState({});
   const [ready, setReady] = useState(false);
+  const [loadErr, setLoadErr] = useState(null);   // signed in, but the profile couldn't be loaded
 
   const load = useCallback(async (s) => {
+    setLoadErr(null);
     if (!s?.user) { setProfile(null); setExtra({}); return; }
     const uid = s.user.id;
-    const { data: p } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
-    if (!p) { setProfile(null); return; }
+    const { data: p, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (!p) {
+      setProfile(null);
+      /* A session saved in this browser that the server no longer accepts (account removed,
+         signed out everywhere, keys changed) used to leave /portal on the loading screen forever.
+         Ask the server: if the session is dead, drop it so the portal sends them to sign in. */
+      const { error: userErr } = await supabase.auth.getUser();
+      if (userErr && userErr.status && userErr.status < 500) {
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        setSession(null);
+        return;
+      }
+      setLoadErr(error || new Error('We couldn’t find your account details.'));
+      return;
+    }
     const roles = p.roles || [];
     const [cg, fam, ag, sw] = await Promise.all([
       roles.includes('caregiver') ? supabase.from('caregiver_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
@@ -49,8 +64,8 @@ export function AuthProvider({ children }) {
       if (!live) return;
       setSession(data.session);
       await load(data.session);
-      if (live) setReady(true);
-    });
+    }).catch((e) => { if (live) setLoadErr(e); })
+      .finally(() => { if (live) setReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') load(s);
@@ -59,12 +74,12 @@ export function AuthProvider({ children }) {
   }, [load]);
 
   const value = useMemo(() => ({
-    ready, session, user: session?.user || null, profile, extra,
+    ready, session, user: session?.user || null, profile, extra, loadErr,
     roles: profile ? ROLE_ORDER.filter((r) => profile.roles.includes(r)) : [],
     refresh: () => load(session),
     // "Sign out · On this device": only this browser's session ends, other devices stay signed in
     signOut: async () => { signedOutAt = Date.now(); await supabase.auth.signOut({ scope: 'local' }); setProfile(null); setExtra({}); },
-  }), [ready, session, profile, extra, load]);
+  }), [ready, session, profile, extra, loadErr, load]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

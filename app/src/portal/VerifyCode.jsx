@@ -27,12 +27,18 @@ export function VerifyCodeHost() {
   useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
   async function send(email) {
+    if (wait > 0) return;
     setState('sending'); setErr('');
     let cap;
     try { cap = await captcha(); } catch (e) { setState(''); setErr(e.message); return; }
     const { error } = await supabase.auth.signInWithOtp({ email, options: { ...cap, shouldCreateUser: false } });
     setState('');
-    if (error) { setErr(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : errText(error)); return; }
+    if (error) {
+      const limited = error.status === 429 || /rate|seconds/i.test(error.message);
+      setErr(limited ? 'Please wait a minute before asking for another code.' : errText(error));
+      if (limited) setWait(RESEND_AFTER);      // keep the 60s wait even when Supabase refused the send
+      return;
+    }
     setWait(RESEND_AFTER);
     setTimeout(() => input.current?.focus(), 60);
   }

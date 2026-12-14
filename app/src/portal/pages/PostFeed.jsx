@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth.jsx';
-import { supabase, q } from '../../lib/supabase.js';
+import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { usePortal } from '../context.jsx';
 import { Btn, Card, Chips, Empty, Notice, PageHead, PIcon, Seg, Skel, regionName } from '../ui.jsx';
@@ -23,7 +23,7 @@ export default function PostFeed() {
   const [sort, setSort] = useState('new');
   const [showFilters, setShowFilters] = useState(false);
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error, reload } = useAsync(async () => {
     const access = await q(supabase.rpc('access_regions', { uid: me, plan_kind: 'caregiver' }));
     if (!access.length) return { access, posts: [], members: {}, replied: new Set() };
     const [posts, convs] = await Promise.all([
@@ -34,7 +34,8 @@ export default function PostFeed() {
     return { access, posts: live, members: await loadMembers(live.map((p) => p.author_id)), replied: new Set(convs.map((c) => c.post_id)) };
   }, [me]);
 
-  const locked = useMemo(() => (extra.caregiver?.service_regions || []).filter((r) => !data?.access?.includes(r)), [extra.caregiver, data]);
+  // only once access has loaded: before that every region would look locked
+  const locked = useMemo(() => (data ? (extra.caregiver?.service_regions || []).filter((r) => !data.access.includes(r)) : []), [extra.caregiver, data]);
   const list = useMemo(() => {
     let xs = (data?.posts || []).filter((p) =>
       isKind(p, kind) && (!region || p.region_key === region) &&
@@ -75,6 +76,7 @@ export default function PostFeed() {
       )}
       <div style={{ marginBottom: 16 }}><Seg value={kind} onChange={setKind} tabs={[['all', 'All', n('all')], ['family', 'Care requests', n('family')], ['agency', 'Jobs', n('agency')]]} /></div>
       {loading ? <Skel h={180} n={3} />
+        : !data ? <Card><Empty icon="search" title="Couldn’t load posts" body={error ? errText(error) : 'Please try again.'} action={<Btn variant="primary" onClick={() => reload()}>Try again</Btn>} /></Card>
         : !data.access.length ? <Card><Empty icon="lock" title="No regions unlocked" body="Choose the regions you work in. During your free trial they unlock right away." action={<Btn variant="primary" icon="map" to={base + '/regions'}>Choose regions</Btn>} /></Card>
         : list.length === 0 ? <Card><Empty icon="search" title="No posts match" body="Try fewer filters, or check back soon. You’ll get a notification when something new is posted in your regions." /></Card>
         : <div className="post-list">{list.map((p) => (
