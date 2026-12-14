@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LogoImg } from './bits.jsx';
 import { EMAIL_RE, joinWaitlist, markClosed, markJoined, shouldPrompt, hasJoined } from '../lib/waitlist.js';
 import { onPrelaunch } from '../lib/prelaunch.js';
+import { PRELAUNCH } from '../lib/config.js';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 
@@ -17,7 +18,7 @@ const hasSession = () => { try { return !!(localStorage.getItem('k4l-auth') || s
 
 export default function WaitlistModal() {
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(() => !pathname.startsWith('/portal') && shouldPrompt() && !hasSession());
+  const [open, setOpen] = useState(() => PRELAUNCH && !pathname.startsWith('/portal') && shouldPrompt() && !hasSession());
   const [reason, setReason] = useState(null);       // null = arrival popup; 'signup' | 'signin' = opened by a form
   const [step, setStep] = useState('form');      // form | confirm | done
   const [state, setState] = useState('idle');    // idle | sending | invalid | failed
