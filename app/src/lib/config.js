@@ -2,7 +2,7 @@
    PRELAUNCH = true → nobody can create an account; sign-up and failed sign-ins open the
    "launching soon" email popup instead. Only existing accounts (the demo login) get in.
    Set to false on launch day (and turn on "Allow new users to sign up" in Supabase Auth). */
-export const PRELAUNCH = true;
+export const PRELAUNCH = false;
 export const SUPPORT_EMAIL = 'info@karing4life.com';
 
 /* Cloudflare Turnstile site key (public). Empty = no bot check. See src/lib/captcha.js. */
