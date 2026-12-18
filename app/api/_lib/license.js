@@ -9,7 +9,7 @@
 //                          (REMINDER_FROM still works as the old name)
 import { createClient } from '@supabase/supabase-js';
 import { licenseReminderEmail } from './emails.js';
-import { emailConfigured, sendEmail } from './resend.js';
+import { emailConfigured, isTestMailbox, sendEmail } from './resend.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -50,6 +50,7 @@ export async function runLicenseReminders() {
     try {
       const { data: u, error: ue } = await db.auth.admin.getUserById(row.user_id);
       if (ue || !u?.user?.email) throw ue || new Error('no email on account');
+      if (isTestMailbox(u.user.email)) continue;
       const msg = message(row.profiles?.full_name, row.license_expires, today);
       // Claim the row first so an overlapping run can't email the same person twice.
       const { data: claimed } = await db.from('caregiver_profiles').update({ license_reminder_sent_at: new Date().toISOString() })

@@ -54,8 +54,8 @@ export default function FamiliesPage() {
             </div>
             <div className="feature compact reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-users" /></svg></span>
-              <h3>10 caregivers per post, free</h3>
-              <p>Start conversations with up to 10 caregivers on each request.</p>
+              <h3>10 caregivers per post</h3>
+              <p>Start free conversations with up to 10 caregivers on each request.</p>
             </div>
             <div className="feature compact reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></span>
@@ -78,7 +78,7 @@ export default function FamiliesPage() {
             <div className="sh-main">
               <span className="eyebrow">Kinds of care</span>
               <h2 id="fam-types">Not sure what to ask for? <span className="serif">Start here.</span></h2>
-              <p>Most families need one of these three. You can tick as many care types as you like when you post.</p>
+              <p>Most families need one of these three. You can choose as many care types as you like when you post.</p>
             </div>
           </div>
         </div>
@@ -158,7 +158,7 @@ export default function FamiliesPage() {
             <div className="points" style={{ marginTop: '32px' }}>
               <div className="point">
                 <span className="icon-square"><svg className="i" aria-hidden="true"><use href="#i-heart" /></svg></span>
-                <div><h3>Type of care</h3><p>Tick any mix of skilled and non-skilled care, from RN visits to companionship.</p></div>
+                <div><h3>Type of care</h3><p>Choose any mix of skilled and non-skilled care, from RN visits to companionship.</p></div>
               </div>
               <div className="point">
                 <span className="icon-square"><svg className="i" aria-hidden="true"><use href="#i-cal" /></svg></span>

@@ -1,10 +1,22 @@
 import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
-import { Badge, Card, Empty, IconBtn, PageHead, Skel, TrashBtn, confirm, regionName, timeAgo } from '../ui.jsx';
+import { Badge, Btn, Card, Empty, IconBtn, PageHead, Skel, TrashBtn, confirm, regionName, timeAgo } from '../ui.jsx';
 import { loadMembers } from '../pages/Messages.jsx';
 
 export default function AdminKommunity() {
+  const flags = useAsync(async () => {
+    const rows = await q(supabase.from('kk_family_activity').select('user_id,flagged_at')
+      .not('flagged_at', 'is', null).is('reviewed_at', null).order('flagged_at', { ascending: false }));
+    const members = await loadMembers(rows.map((r) => r.user_id));
+    return rows.map((r) => ({ ...r, name: members[r.user_id]?.full_name || 'Family account' }));
+  }, []);
+  const reviewed = async (row) => {
+    const { error } = await supabase.from('kk_family_activity').update({ reviewed_at: new Date().toISOString() })
+      .eq('user_id', row.user_id).eq('flagged_at', row.flagged_at);
+    if (error) toast.error('Couldn’t mark as reviewed', errText(error));
+    else flags.reload(true);
+  };
   const { data, loading, reload } = useAsync(async () => {
     const posts = await q(supabase.from('kk_posts').select('*, kk_comments(count)').order('created_at', { ascending: false }).limit(300));
     return { posts, members: await loadMembers(posts.map((p) => p.author_id)) };
@@ -24,6 +36,14 @@ export default function AdminKommunity() {
   return (
     <>
       <PageHead title="Kommunity Korner" sub="Supplies and equipment members share with each other. Hide anything that isn’t allowed (medication, sharps, anything for sale)." />
+      {flags.error && <p role="alert">Couldn’t load activity flags. <button className="link-s" onClick={() => flags.reload()}>Try again</button></p>}
+      {flags.data?.length > 0 && <Card title="Families with multiple posts in 10 minutes" icon="flag">
+        {flags.data.map((f) => <div className="flex between flex-wrap" key={f.user_id}>
+          <Btn variant="ghost" to={'/portal/admin/users/' + f.user_id}>{f.name}</Btn>
+          <span className="small muted">{timeAgo(f.flagged_at)}</span>
+          <Btn variant="ghost" onClick={() => reviewed(f)}>Mark reviewed</Btn>
+        </div>)}
+      </Card>}
       <Card flush>
         {loading ? <div style={{ padding: 18 }}><Skel h={48} n={4} /></div> : !data.posts.length ? <Empty icon="gift" title="Nothing shared yet" /> : (
           <div className="tbl-wrap"><table className="tbl stackable">
@@ -31,7 +51,7 @@ export default function AdminKommunity() {
             <tbody>{data.posts.map((p) => (
               <tr key={p.id}>
                 <td className="first" style={{ maxWidth: 360 }}><strong className="trunc" style={{ display: 'block' }}>{p.title}</strong><span className="small muted">{p.category} · {p.condition} · {timeAgo(p.created_at)}</span></td>
-                <td data-l="By">{data.members[p.author_id]?.full_name || '—'}</td>
+                <td data-l="By">{data.members[p.author_id]?.full_name || '—'} {flags.data?.some((f) => f.user_id === p.author_id) && <Badge tone="warn" icon="flag">Review</Badge>}</td>
                 <td data-l="Region">{regionName(p.region_key)}</td>
                 <td data-l="Status"><Badge tone={p.status === 'hidden' ? 'danger' : p.status === 'claimed' ? 'line' : 'ok'}>{p.status}</Badge></td>
                 <td data-l="Comments" className="num">{p.kk_comments?.[0]?.count ?? 0}</td>

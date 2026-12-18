@@ -4,9 +4,9 @@ import { useAuth } from '../../lib/auth.jsx';
 import { supabase, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Field, FileDrop, Notice, PIcon } from '../ui.jsx';
+import { Badge, Btn, Card, Chips, Field, FileDrop, Notice, PIcon } from '../ui.jsx';
 import { RegionOptions } from '../../components/bits.jsx';
-import { AboutFields, CareFields, ScheduleFields } from '../caregiver.jsx';
+import { AboutFields, CareFields, ScheduleFields, SKILLED, NONSKILLED } from '../caregiver.jsx';
 import { CompanyFields, validateCompany } from './Company.jsx';
 import RegionPicker from '../RegionPicker.jsx';
 import RegionMap from '../../components/RegionMap.jsx';
@@ -76,7 +76,7 @@ export default function Onboarding() {
       const { error } = await supabase.from('caregiver_profiles').update({ ...pick(cg, ['headline', 'bio', 'credential', 'license_number', 'years_exp', 'rate_min', 'has_car', 'languages', 'availability', 'care_types', 'recipients', 'durations', 'schedule']), service_regions: cg.service_regions || [] }).eq('user_id', me);
       if (error) throw error;
     } else if (role === 'family') {
-      const { error } = await supabase.from('family_profiles').update({ address: fam.address?.trim() || null, zip: fam.zip || null, care_for: fam.care_for?.trim() || null }).eq('user_id', me);
+      const { error } = await supabase.from('family_profiles').update({ care_types: fam.care_types || [], address: fam.address?.trim() || null, zip: fam.zip || null, care_for: fam.care_for?.trim() || null }).eq('user_id', me);
       if (error) throw error;
       await supabase.from('profiles').update({ town: fam.town?.trim() || null, region_key: fam.region_key || null }).eq('id', me);
     } else if (role === 'socialworker') {
@@ -123,7 +123,7 @@ export default function Onboarding() {
           {i === 0 && <AboutFields v={cg} set={(p) => setCg((x) => ({ ...x, ...p }))} />}
           {i === 1 && <CareFields v={cg} set={(p) => setCg((x) => ({ ...x, ...p }))} />}
           {i === 2 && <><p className="muted small" style={{ marginBottom: 14 }}>When can you work? Tap a time of day, then pick the days.</p><ScheduleFields v={cg} set={(p) => setCg((x) => ({ ...x, ...p }))} /></>}
-          {i === 3 && <><Notice tone="ok" icon="sparkle">Every region you pick is <strong>free for 14 days</strong>. After that it’s $8.99 a month per region, and you choose which to keep.</Notice><div style={{ marginTop: 16 }}><RegionPicker value={cg.service_regions || []} onChange={(r) => setCg((x) => ({ ...x, service_regions: r }))} onAddress={fromAddress} note="Tip: search your home address and we’ll add your region for you." /></div></>}
+          {i === 3 && <><Notice tone="ok" icon="sparkle">Your <strong>14-day free trial</strong> starts at signup and covers every region you pick. After that it’s $8.99 a month per region, and you choose which to keep.</Notice><div style={{ marginTop: 16 }}><RegionPicker value={cg.service_regions || []} onChange={(r) => setCg((x) => ({ ...x, service_regions: r }))} onAddress={fromAddress} note="Tip: search your home address and we’ll add your region for you." /></div></>}
           {i === 4 && (
             <div className="stack-sm">
               <p className="muted">Verified caregivers get a badge and appear first in family searches. Upload a government ID (or library card) and {/RN|LPN|CNA|HHA|Therap/.test(cg.credential || '') ? 'a copy of your license' : '2–3 references'}.</p>
@@ -151,6 +151,10 @@ export default function Onboarding() {
           )}
           {i === 1 && (
             <div className="pf">
+              <div className="pfield">
+                <div className="chip-group-label">Care needed · choose all that apply</div>
+                <Chips options={[...SKILLED, ...NONSKILLED]} value={fam.care_types || []} onChange={(care_types) => setFam({ ...fam, care_types })} label="Care needed" />
+              </div>
               <Field label="Who are you finding care for?" optional hint="Just for you, e.g. “My mother, 81” or “Our son, 6”. Don’t include medical details.">{(id) => <input id={id} className="pin" maxLength={200} value={fam.care_for || ''} onChange={(e) => setFam({ ...fam, care_for: e.target.value })} />}</Field>
               <Notice icon="lock">Karing4Life never stores medical records. Share health details only when needed, in private messages.</Notice>
             </div>
@@ -158,7 +162,7 @@ export default function Onboarding() {
           {i === 2 && (
             <div className="stack-sm">
               <p className="muted">You’re ready. Post your first care request (free) or start searching for caregivers.</p>
-              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find'); }}>Find caregivers</Btn></div>
+              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : '')); }}>Find caregivers</Btn></div>
             </div>
           )}
         </>)}
@@ -177,7 +181,7 @@ export default function Onboarding() {
           {i === 2 && (
             <div className="stack-sm">
               <p className="muted">You’re ready. Post a care request for a family you’re helping (free, one every 14 days), or start searching for caregivers.</p>
-              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find'); }}>Find caregivers</Btn></div>
+              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : '')); }}>Find caregivers</Btn></div>
             </div>
           )}
         </>)}

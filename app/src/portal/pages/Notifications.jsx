@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase, q } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { usePortal } from '../context.jsx';
+import { notificationPath } from '../nav.js';
 import { ICON_OF } from '../PortalLayout.jsx';
 import { Btn, Card, Empty, PageHead, PIcon, Seg, Skel, TrashBtn, IconBtn, timeAgo } from '../ui.jsx';
 import { toast } from '../../lib/toast.jsx';
@@ -18,7 +19,7 @@ export default function Notifications() {
 
   const open = async (n) => {
     if (!n.read_at) { await supabase.from('notifications').update({ read_at: now() }).eq('id', n.id); refreshCounts(); }
-    if (n.link?.startsWith('/portal/')) navigate(n.link); else navigate(base);
+    navigate(notificationPath(n.link, base));
   };
   const markRead = async (n, e) => {
     e.stopPropagation();
@@ -37,7 +38,7 @@ export default function Notifications() {
 
   return (
     <>
-      <PageHead title="Notifications" sub="Messages, new posts in your regions, verification and billing updates."
+      <PageHead title="Notifications" sub="Messages, Korner comments, new posts, verification and billing updates."
         actions={unread > 0 && <Btn variant="ghost" icon="checks" onClick={readAll}>Mark all read</Btn>} />
       <div style={{ marginBottom: 16 }}><Seg value={tab} onChange={setTab} tabs={[['all', 'All', data?.length], ['unread', 'Unread', unread]]} /></div>
       <Card flush>

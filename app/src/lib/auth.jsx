@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { supabase } from './supabase.js';
+import { matchesStoredSession, supabase } from './supabase.js';
 
 const Ctx = createContext(null);
 /* Set on an explicit sign-out so the portal guard sends the member home instead of to
@@ -31,13 +31,19 @@ export function AuthProvider({ children }) {
     if (!s?.user) { setProfile(null); setExtra({}); return; }
     const uid = s.user.id;
     const { data: p, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (!matchesStoredSession(s, true)) return;
     if (!p) {
       setProfile(null);
+      if (!error && s.user.app_metadata?.provider === 'google') {
+        setProfile({ id: uid, roles: [], needsGoogleSetup: true });
+        setExtra({});
+        return;
+      }
       /* A session saved in this browser that the server no longer accepts (account removed,
          signed out everywhere, keys changed) used to leave /portal on the loading screen forever.
          Ask the server: if the session is dead, drop it so the portal sends them to sign in. */
       const { error: userErr } = await supabase.auth.getUser();
-      if (userErr && userErr.status && userErr.status < 500) {
+      if (matchesStoredSession(s) && [401, 403, 404].includes(userErr?.status)) {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         setSession(null);
         return;
@@ -52,6 +58,7 @@ export function AuthProvider({ children }) {
       roles.includes('agency') ? supabase.from('agency_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
       roles.includes('socialworker') ? supabase.from('social_worker_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
     ]);
+    if (!matchesStoredSession(s, true)) return;
     setProfile(p);
     askWelcome(s, p);
     setExtra({ caregiver: cg.data, family: fam.data, agency: ag.data, socialworker: sw.data });
@@ -61,12 +68,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let live = true;
     supabase.auth.getSession().then(async ({ data }) => {
-      if (!live) return;
+      if (!live || !matchesStoredSession(data.session)) return;
       setSession(data.session);
       await load(data.session);
     }).catch((e) => { if (live) setLoadErr(e); })
       .finally(() => { if (live) setReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (!live || !matchesStoredSession(s)) return;
+      setProfile((current) => current?.id === s?.user?.id ? current : null);
       setSession(s);
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') load(s);
     });

@@ -9,7 +9,7 @@ import { Btn, Card, Chips, Field, Notice, PageHead, SchedulePicker, Skel, Empty,
 import { cooldownHint, lastFamilyPost, nextFreePost } from './MyPosts.jsx';
 import { postState } from '../PostCard.jsx';
 import { SKILLED, NONSKILLED, RECIPIENTS, DURATIONS } from '../caregiver.jsx';
-import { REGIONS, GROUPS } from '../../data/data.js';
+import { CARE, REGIONS, GROUPS } from '../../data/data.js';
 import { swReady } from '../nav.js';
 
 const BLANK = { title: '', body: '', region_key: '', town: '', care_types: [], recipient: 'Adult', duration: 'Long-term', schedule: {}, hours_per_week: '', start_date: '', pay_range: '' };
@@ -38,8 +38,17 @@ export default function PostEditor() {
     if (!data) return;
     if (data.post) setV({ ...BLANK, ...data.post, hours_per_week: data.post.hours_per_week ?? '', start_date: data.post.start_date || '', town: data.post.town || '', pay_range: data.post.pay_range || '' });
     // agencies start with a blank town (their office town is rarely where the job is)
-    else setV({ ...BLANK, region_key: data.regions.includes(profile?.region_key) ? profile.region_key : data.regions.length === 1 ? data.regions[0] : '', town: isAgency ? '' : profile?.town || '' });
-  }, [data, profile, isAgency]);
+    else {
+      const family = role === 'family' && extra.family;
+      const care = CARE.filter((c) => family?.care_types?.includes(c.key)).map((c) => c.key);
+      setV({
+        ...BLANK, care_types: care, recipient: family?.recipient || BLANK.recipient,
+        duration: family?.duration || BLANK.duration,
+        region_key: data.regions.includes(profile?.region_key) ? profile.region_key : data.regions.length === 1 ? data.regions[0] : '',
+        town: isAgency ? '' : profile?.town || '',
+      });
+    }
+  }, [data, profile, isAgency, role, extra.family]);
 
   if (loading || !v) return <Skel h={300} n={1} />;
   const isSw = role === 'socialworker';

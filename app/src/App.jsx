@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { createElement, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Toasts } from './lib/toast.jsx';
 import { setMeta, useReveal, useTitle } from './lib/hooks.js';
@@ -153,7 +153,7 @@ function Layout() {
         <Suspense fallback={<Boot inline />}>
           <Routes>
             <Route path="/" element={<Page><HomePage /></Page>} />
-            {Object.entries(PAGES).map(([k, P]) => <Route key={k} path={'/' + k} element={<Page><P /></Page>} />)}
+            {Object.keys(PAGES).map((k) => <Route key={k} path={'/' + k} element={<Page>{createElement(PAGES[k])}</Page>} />)}
             <Route path="*" element={<Page notFound><NotFound /></Page>} />
           </Routes>
         </Suspense>

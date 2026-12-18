@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth, justSignedOut } from '../lib/auth.jsx';
-import { errText } from '../lib/supabase.js';
+import { ROLE_META } from './nav.js';
+import { errText, supabase } from '../lib/supabase.js';
 import { PortalProvider } from './context.jsx';
 import PortalLayout from './PortalLayout.jsx';
 import { Btn } from './ui.jsx';
@@ -140,6 +141,39 @@ function Home() {
   return <Navigate to={'/portal/' + r} replace />;
 }
 
+// A Google identity can belong to any portal. Confirm the role exactly once.
+function GoogleSetup() {
+  const { refresh, signOut } = useAuth();
+  const navigate = useNavigate();
+  const requested = new URLSearchParams(useLocation().search).get('signup');
+  const roles = ['family', 'caregiver', 'socialworker', 'agency'];
+  const [role, setRole] = useState(roles.includes(requested) ? requested : '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const finish = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.rpc('complete_google_signup', { account_type: role });
+    if (error) { setErr(errText(error)); setBusy(false); return; }
+    await refresh();
+    navigate('/portal/' + role + '/onboarding', { replace: true });
+  };
+  return <main className="p-loading" style={{ padding: 16 }}>
+    <form className="card pf" onSubmit={finish} style={{ width: '100%', maxWidth: 440, minWidth: 0 }}>
+      <h1 style={{ fontSize: 28 }}>Finish joining Karing4Life</h1>
+      <label htmlFor="google-role">Choose your account type</label>
+      <select className="psel" id="google-role" required value={role} onChange={(e) => setRole(e.target.value)}>
+        <option value="">Select an account type</option>
+        {roles.map((r) => <option key={r} value={r}>{ROLE_META[r].label}</option>)}
+      </select>
+      <label className="check"><input type="checkbox" required /><span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
+      {err && <p role="alert">{err}</p>}
+      <button className="btn btn-primary" disabled={busy}>Continue</button>
+      <button type="button" className="link-btn" onClick={signOut}>Sign out</button>
+    </form>
+  </main>;
+}
+
 export default function PortalApp() {
   const { ready, user, profile, signOut, loadErr, refresh } = useAuth();
   const loc = useLocation();
@@ -159,7 +193,12 @@ export default function PortalApp() {
     );
   }
   if (!ready || (user && !profile)) return <Boot />;
-  if (!user) return <Navigate to={justSignedOut() ? '/' : '/signin?next=' + encodeURIComponent(loc.pathname)} replace />;
+  if (!user) {
+    const failed = new URLSearchParams(loc.search).has('error') || new URLSearchParams(loc.hash.slice(1)).has('error');
+    if (failed) return <Navigate to="/signin?google=failed" replace />;
+    return <Navigate to={justSignedOut() ? '/' : '/signin?next=' + encodeURIComponent(loc.pathname)} replace />;
+  }
+  if (profile.needsGoogleSetup) return <GoogleSetup />;
   if (profile.status === 'suspended' || !profile.roles?.length) {
     return (
       <div className="p-loading" style={{ padding: 24 }}>

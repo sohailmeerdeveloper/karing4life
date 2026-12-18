@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTitle, useQuery } from '../lib/hooks.js';
-import { CareOptions, RegionChips, RegionOptions, Icon } from '../components/bits.jsx';
+import CredentialOptions from '../components/CredentialOptions.jsx';
+import { RegionChips, RegionOptions, Icon } from '../components/bits.jsx';
 import { PwToggle } from '../components/PwToggle.jsx';
-import { ROLE_COPY, R, CARE_BY } from '../data/data.js';
+import { ROLE_COPY, R, CARE } from '../data/data.js';
 import { toast } from '../lib/toast.jsx';
 import { useNavigate } from 'react-router-dom';
 import { supabase, errText } from '../lib/supabase.js';
@@ -13,7 +14,7 @@ import { GoogleButton } from '../components/GoogleButton.jsx';
 import { useAuth } from '../lib/auth.jsx';
 
 const MISSING = { jName: 'Enter your full name.', jEmail: 'Enter your email address.', jPw: 'Choose a password.', fCity: 'Enter the town or city.', fZip: 'Enter the ZIP code.',
-  fReg: 'Choose the region where care is needed.', aBiz: 'Enter the business name.', aEin: 'Enter your EIN.', aWeb: 'Enter your website.', aContact: 'Enter the business contact’s name.',
+  fReg: 'Choose the region where care is needed.', aBiz: 'Enter the business name.', aEin: 'Enter your EIN.', gCred: 'Choose your primary credential.', aWeb: 'Enter your website.', aContact: 'Enter the business contact’s name.',
   jTerms: 'Please accept the Terms of Service and Privacy Policy.' };
 /** The message to show under a field, or '' when it's fine. */
 function fieldError(el) {
@@ -59,7 +60,7 @@ export default function JoinPage() {
     return () => clearTimeout(t);
   }, [ready, user, params.role]);
   const region = R[params.region] ? params.region : '';
-  const care = CARE_BY[params.care] ? params.care : '';
+  const care = (params.care || '').split(',');
   const copy = ROLE_COPY[role];
   // pre-tick the region chip passed in the URL
   useEffect(() => { if (region) formRef.current?.querySelectorAll(`input[value="${region}"]`).forEach((c) => { c.checked = true; }); }, [formKey, role, region]);
@@ -87,17 +88,27 @@ export default function JoinPage() {
     if (bad.length) { bad[0].focus(); return; }
     const val = (id) => form.querySelector('#' + id)?.value?.trim() || '';
     if (PRELAUNCH) { openPrelaunch('signup', val('jEmail')); return; }
+    const fieldsData = new FormData(form);
+    const metadata = { role, full_name: val('jName') };
+    if (role === 'family') Object.assign(metadata, {
+      care_types: fieldsData.getAll('fCare'), region_key: val('fReg'),
+      recipient: val('fRecip'), duration: val('fDur'),
+    });
+    if (role === 'caregiver') Object.assign(metadata, { credential: val('gCred'), service_regions: fieldsData.getAll('greg') });
+    if (role === 'agency') metadata.business_name = val('aBiz');
+    if (role === 'socialworker') Object.assign(metadata, { credential: val('sCred'), organization: val('sOrg') });
+    const email = val('jEmail'), password = form.querySelector('#jPw').value;
     setBusy(true);
     let cap;
     try { cap = await captcha(); } catch (err) { setBusy(false); toast.error('Couldn’t create your account', err.message); return; }
     const { data, error } = await supabase.auth.signUp({
-      email: val('jEmail'), password: form.querySelector('#jPw').value,
-      options: { ...cap, emailRedirectTo: window.location.origin + '/portal', data: { role, full_name: val('jName'), business_name: val('aBiz'), credential: val('sCred'), organization: val('sOrg') } },
+      email, password,
+      options: { ...cap, emailRedirectTo: window.location.origin + '/portal', data: metadata },
     });
     setBusy(false);
     if (error) { toast.error('Couldn’t create your account', errText(error)); return; }
     if (data.session) { toast('Account created', NEXT[role]); navigate('/portal/' + role + '/onboarding'); }
-    else toast('Check your email', 'Click the link we sent to confirm your address, then sign in.');
+    else toast('Check your email', 'Click the link we sent to confirm your address, then sign in.', 'confirmation');
     form.reset();
   };
   return (
@@ -111,7 +122,7 @@ export default function JoinPage() {
             <p className="lead" style={{ marginTop: '16px' }}>About two minutes. Pick who you are and the form adapts.</p>
           </div>
         </div>
-        <fieldset className="role-picker" style={{ border: '0', padding: '0', margin: '0' }}>
+        <fieldset className="role-picker" disabled={busy} style={{ border: '0', padding: '0', margin: '0' }}>
           <legend className="sr-only">I am joining as</legend>
           <label className="role-opt">
             <input type="radio" name="role" value="family" checked={role === 'family'} onChange={() => setRole('family')} />
@@ -150,8 +161,7 @@ export default function JoinPage() {
           <form className="join-form" id="joinForm" noValidate key={formKey} ref={formRef} onSubmit={onSubmit} onInput={onInput} onChange={onInput}>
             <h2 id="joinTitle">{copy.title}</h2>
             <p className="jf-sub" id="joinSub">{copy.sub}</p>
-            <GoogleButton role={role} style={{ marginTop: 20 }} />
-            <div className="sc-divider">or with email</div>
+            <GoogleButton role={role} />
             <div className="form-grid">
               <div className="field"><label htmlFor="jName">Full name</label><input className="input" id="jName" autoComplete="name" required /><FieldErr id="jName" errs={errs} /></div>
               <div className="field"><label htmlFor="jEmail">Email</label><input className="input" id="jEmail" type="email" autoComplete="email" required /><FieldErr id="jEmail" errs={errs} /></div>
@@ -176,15 +186,31 @@ export default function JoinPage() {
                   <label htmlFor="fZip">ZIP code</label>
                   <input className="input" id="fZip" required inputMode="numeric" autoComplete="postal-code" maxLength="5" pattern="[0-9]{5}" /><FieldErr id="fZip" errs={errs} />
                 </div>
-                <div className="field"><label htmlFor="fReg">Region</label><select className="select" id="fReg" required defaultValue={region}><RegionOptions any="Select a region" /></select><FieldErr id="fReg" errs={errs} /></div>
-                <div className="field"><label htmlFor="fCare">Care needed</label><select className="select" id="fCare" defaultValue={care}><CareOptions any="Select a type of care" /></select></div>
+                <div className="field full"><label htmlFor="fReg">Region</label><select className="select" id="fReg" required defaultValue={region}><RegionOptions any="Select a region" /></select><FieldErr id="fReg" errs={errs} /></div>
+                <div className="field full signup-care">
+                  <span className="label">Care needed</span>
+                  <div className="hint">Choose as many types of care as you need.</div>
+                  {['skilled', 'nonskilled'].map((group) => (
+                    <div key={group}>
+                      <div id={'care-' + group} className="hint">{group === 'skilled' ? 'Skilled care' : 'Non-skilled care'}</div>
+                      <div className="check-chips" role="group" aria-labelledby={'care-' + group}>
+                        {CARE.filter((c) => c.g === group).map((c) => (
+                          <label key={c.key} className="chk-chip">
+                            <input type="checkbox" name="fCare" value={c.key} defaultChecked={care.includes(c.key)} />
+                            <span>{c.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
                 <div className="field">
                   <label htmlFor="fRecip">Care recipient</label>
                   <select className="select" id="fRecip"><option>Adult</option><option>Pediatric</option></select>
                 </div>
                 <div className="field">
                   <label htmlFor="fDur">Duration</label>
-                  <select className="select" id="fDur"><option>Long-term</option><option>Short-term (up to a few months)</option><option>Fill-in (a shift or a few days)</option></select>
+                  <select className="select" id="fDur"><option>Long-term</option><option value="Short-term">Short-term (up to a few months)</option><option value="Fill-in">Fill-in (a shift or a few days)</option></select>
                 </div>
               </div>
               )}
@@ -210,18 +236,9 @@ export default function JoinPage() {
                 <div className="field">
                   <label htmlFor="gCred">Primary credential</label>
                   <select className="select" id="gCred" required>
-                    <option>Companion / non-skilled</option>
-                    <option>HHA (Home Health Aide)</option>
-                    <option>PCA (Personal Care Aide)</option>
-                    <option>CNA (Certified Nursing Assistant)</option>
-                    <option>LPN (Licensed Practical Nurse)</option>
-                    <option>RN (Registered Nurse)</option>
-                    <option>Physical Therapist</option>
-                    <option>Speech Therapist</option>
-                    <option>Occupational Therapist</option>
-                    <option>Educational Therapist</option>
-                    <option>Doula</option>
+                    <CredentialOptions />
                   </select>
+                  <FieldErr id="gCred" errs={errs} />
                 </div>
                 <div className="field">
                   <label htmlFor="gLic">License number <span className="muted" style={{ fontWeight: '500' }}>(if licensed)</span></label>
@@ -236,7 +253,7 @@ export default function JoinPage() {
                 <div className="field full">
                   <span className="label" id="gRegLbl">Regions you serve</span>
                   <div className="check-chips" role="group" aria-labelledby="gRegLbl"><RegionChips prefix="g" /></div>
-                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>Every region is free for your first 14 days. Then $8.99 a month per region.</div>
+                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>Your chosen regions are free for your first 14 days. Then $8.99 a month per region.</div>
                 </div>
               </div>
               )}

@@ -70,7 +70,7 @@ export default function ContactPage() {
             <div className="feature reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-steth" /></svg></span>
               <h3>Caregivers &amp; nurses</h3>
-              <p>Questions about verification, region pricing, or using your trial code.</p>
+              <p>Questions about verification, region pricing, or your free trial.</p>
               <div className="feature-foot">
                 <a className="link-arrow" href="/caregivers">For caregivers <svg className="i" aria-hidden="true"><use href="#i-arrow" /></svg></a>
               </div>
@@ -127,7 +127,7 @@ export default function ContactPage() {
                     <option>Press or partner</option>
                   </select>
                 </div>
-                <div className="field"><label htmlFor="cSubject">Subject</label><input className="input" id="cSubject" placeholder="e.g. Using my trial code" /></div>
+                <div className="field"><label htmlFor="cSubject">Subject</label><input className="input" id="cSubject" placeholder="e.g. When does my free trial end?" /></div>
                 <div className="field full"><label htmlFor="cMsg">Message</label><textarea className="textarea" id="cMsg" required placeholder="How can we help?" /></div>
                 <div className="full" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
                   <span className="small muted">We reply within one business day.</span>

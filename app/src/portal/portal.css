@@ -483,9 +483,13 @@ a.post-card:hover, .post-card.clickable:hover { color: var(--ink); border-color:
 .sched-head .chev { color: var(--muted); transition: transform .2s var(--ease); }
 .sched-slot.open .sched-head .chev { transform: rotate(180deg); }
 .sched-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 0 14px 14px; animation: pFade .2s var(--ease); }
-.day-b { height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--white); font-weight: 700; font-size: 13px; color: var(--ink-2); cursor: pointer; transition: all var(--dur) var(--ease); }
+.day-b { display: grid; place-items: center; padding: 0; min-width: 0; line-height: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--white); font-weight: 700; font-size: 13px; color: var(--ink-2); cursor: pointer; transition: all var(--dur) var(--ease); }
 .day-b:hover { border-color: var(--olive); }
 .day-b[aria-pressed="true"] { background: var(--olive); border-color: var(--olive); color: #fff; }
+@media (max-width: 480px) {
+  .sched-days { gap: 3px; padding-inline: 6px; }
+  .day-b { font-size: clamp(10px, 3vw, 13px); }
+}
 .sched-quick { display: flex; gap: 6px; padding: 0 14px 14px; flex-wrap: wrap; }
 .sched-quick button { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px dashed var(--line-strong); background: none; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
 .sched-quick button:hover { color: var(--ink); border-color: var(--olive); }

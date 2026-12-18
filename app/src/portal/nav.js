@@ -1,4 +1,9 @@
 /* Navigation per portal. [path, label, icon, tip]. First 4 marked `tab` show in the phone tab bar. */
+export function notificationPath(link, base) {
+  if (link?.startsWith('/portal/') || /^\/kommunity\?post=[0-9a-f-]{36}$/i.test(link)) return link;
+  return base;
+}
+
 export const ROLE_META = {
   caregiver: { label: 'Caregiver', title: 'Caregiver portal', icon: 'steth' },
   family: { label: 'Family', title: 'Family portal', icon: 'heart' },

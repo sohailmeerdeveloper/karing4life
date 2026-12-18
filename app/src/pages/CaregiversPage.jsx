@@ -29,7 +29,7 @@ export default function CaregiversPage() {
               <div className="pc-big" style={{ marginTop: '16px' }}>$8.99 <small>/ month per region</small></div>
               <p className="pc-sub">Choose any of New York's 16 regions and cancel anytime. Every family request in those regions is yours to read and reply to.</p>
               <ul>
-                <li><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg><span>Have a trial code? Get <strong>14 days of every region free</strong>.</span></li>
+                <li><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg><span><strong>14 days free</strong> in every region you choose. No code needed.</span></li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg><span>No contracts. All regions in one monthly charge.</span></li>
               </ul>
               <a className="btn btn-primary btn-block" href="/membership">See regions &amp; pricing <svg className="i i-arrow" aria-hidden="true"><use href="#i-arrow" /></svg></a>
@@ -193,7 +193,7 @@ export default function CaregiversPage() {
             <div className="split-l">
               <span className="eyebrow">Pricing</span>
               <h2 id="cg-price">One region or all sixteen. <span className="serif">You choose.</span></h2>
-              <p className="lead" style={{ marginTop: '16px' }}>$8.99 a month per region, billed together in one monthly charge. Start with 14 days of every region, free.</p>
+              <p className="lead" style={{ marginTop: '16px' }}>$8.99 a month per region, billed together in one monthly charge. Try every region you choose free for 14 days.</p>
               <div className="ph-actions">
                 <a className="btn btn-accent" href="/membership">Choose your regions <svg className="i i-arrow" aria-hidden="true"><use href="#i-arrow" /></svg></a>
               </div>
@@ -232,7 +232,7 @@ export default function CaregiversPage() {
             </details>
             <details>
               <summary>How does the 14-day trial work?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">Enter your trial code at checkout and every region is free for 14 days. After that, you keep only the regions you choose, at $8.99 a month each.</div>
+              <div className="faq-a">Your 14-day trial starts automatically when you create a caregiver account. Choose your regions in the portal. After the trial, subscribe for $8.99 a month per region to keep access.</div>
             </details>
             <details>
               <summary>Does it cost anything to message a family?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>

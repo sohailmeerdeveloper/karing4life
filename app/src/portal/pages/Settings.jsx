@@ -50,7 +50,7 @@ export default function Settings() {
   const savePrefs = async (k, v) => {
     const next = { ...prefs, guides: profile?.settings?.guides, [k]: v }; setPrefs(next);   // keep the account's tour flags
     const { error } = await supabase.from('profiles').update({ settings: next }).eq('id', me);
-    if (error) toast.error('Couldn’t save', errText(error)); else toast('Preferences updated');
+    if (error) { setPrefs(prefs); toast.error('Couldn’t save', errText(error)); } else toast('Preferences updated');
   };
   const onAvatar = async (e) => {
     const f = e.target.files?.[0]; e.target.value = '';
@@ -139,7 +139,7 @@ export default function Settings() {
         </div>
         <div className="stack">
           <Card title="Email notifications" icon="mail">
-            <div className="set-row"><div><strong>New messages</strong><span className="sub">An email when someone messages you</span></div><Switch checked={prefs.email_messages !== false} onChange={(v) => savePrefs('email_messages', v)} /></div>
+            <div className="set-row"><div><strong>New messages</strong><span className="sub">Email me about unread messages after a few minutes, at most once per conversation per hour</span></div><Switch checked={prefs.email_messages !== false} onChange={(v) => savePrefs('email_messages', v)} /></div>
             {role === 'caregiver' && <div className="set-row"><div><strong>New posts in my regions</strong><span className="sub">Care requests and jobs where you work</span></div><Switch checked={prefs.email_posts !== false} onChange={(v) => savePrefs('email_posts', v)} /></div>}
             <div className="set-row"><div><strong>Billing</strong><span className="sub">Receipts, trial reminders, failed payments</span></div><Switch checked={prefs.email_billing !== false} onChange={(v) => savePrefs('email_billing', v)} /></div>
           </Card>

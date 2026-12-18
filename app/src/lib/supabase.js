@@ -4,24 +4,48 @@ import { createClient } from '@supabase/supabase-js';
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://xnbgrzwbqnyxzjbvjpbf.supabase.co';
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_hdmPK_8QQVvYU5k4bUlJ9A_yf9ujmdR';
 
-/* "Keep me signed in" on the sign-in form: ticked → the session lives in localStorage (survives
-   closing the browser); unticked → sessionStorage (ends with the browser session). */
-const REMEMBER = 'k4l-remember';
+// Scope the preference to this tab. Another tab signing in must never turn a
+// temporary session into a persistent one on its next token refresh.
+const AUTH = 'k4l-auth';
 const safe = (f) => { try { return f(); } catch { return null; } };
-const remembered = () => safe(() => localStorage.getItem(REMEMBER)) !== '0';
-export const setRemember = (on) => safe(() => localStorage.setItem(REMEMBER, on ? '1' : '0'));
+const memory = new Map();
+let remember = !safe(() => sessionStorage.getItem(AUTH)) && !safe(() => sessionStorage.getItem('k4l-temporary'));
+export function setRemember(on) {
+  remember = on;
+  safe(() => on ? sessionStorage.removeItem('k4l-temporary') : sessionStorage.setItem('k4l-temporary', '1'));
+}
 const storage = {
-  getItem: (k) => safe(() => localStorage.getItem(k)) ?? safe(() => sessionStorage.getItem(k)),
-  setItem: (k, v) => {
-    const [keep, drop] = remembered() ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
-    safe(() => keep.setItem(k, v)); safe(() => drop.removeItem(k));
+  getItem: (key) => memory.get(key) ?? safe(() => (remember ? localStorage : sessionStorage).getItem(key)),
+  setItem(key, value) {
+    const saved = safe(() => {
+      (remember ? localStorage : sessionStorage).setItem(key, value);
+      return true;
+    });
+    if (saved) memory.delete(key);
+    else memory.set(key, value);
   },
-  removeItem: (k) => { safe(() => localStorage.removeItem(k)); safe(() => sessionStorage.removeItem(k)); },
+  removeItem(key) {
+    memory.delete(key);
+    safe(() => (remember ? localStorage : sessionStorage).removeItem(key));
+  },
 };
 
+// Supabase broadcasts auth events to every open tab, including tabs that
+// cannot see a sessionStorage token. Ignore events for a different session.
+export function matchesStoredSession(session, allowRefresh = false) {
+  const stored = safe(() => JSON.parse(storage.getItem(AUTH)));
+  if (allowRefresh && session?.user?.id && stored?.user?.id === session.user.id) return true;
+  return (stored?.access_token ?? null) === (session?.access_token ?? null);
+}
+
 export const supabase = createClient(URL, KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'k4l-auth', storage },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: AUTH, storage },
 });
+
+export async function googleEnabled(signal) {
+  const r = await fetch(URL + '/auth/v1/settings', { headers: { apikey: KEY }, signal });
+  return r.ok && (await r.json()).external?.google === true;
+}
 
 /** Turns a Supabase/Postgres error into a sentence a member can read. */
 export function errText(e) {

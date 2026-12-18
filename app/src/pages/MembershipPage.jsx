@@ -11,8 +11,6 @@ import { openPrelaunch } from '../lib/prelaunch.js';
 function MemPicker() {
   const params = useQuery();
   const [sel, setSel] = useState(() => (store('k4l-regions') || []).filter((k) => R[k]));
-  const [code, setCode] = useState(() => store('k4l-trial-code') || '');
-  const [trialText, setTrialText] = useState("Your first 14 days include every region, free. You won't be charged until the trial ends.");
   const navigate = useNavigate();
   const { user, roles } = useAuth();
   // The trial starts with a caregiver account, so this button leads there instead of
@@ -67,20 +65,8 @@ function MemPicker() {
           </ul>
           <div className="sum-rows"><div><span>{n} × $8.99</span><span>{money(total)}</span></div><div><span>Billed</span><span>Monthly, in one charge</span></div></div>
           <div className="sum-total"><span>Monthly total</span><strong>{money(total)} <small>/ mo</small></strong></div>
-          <div className="sum-trial"><Icon name="sparkle" /><span>{trialText}</span></div>
-          <form className="trial-code" onSubmit={(e) => {
-            e.preventDefault(); const v = code.trim();
-            if (!v) { toast.info('Enter a trial code', 'Codes look like K4L-TRIAL.'); return; }
-            // codes are checked at checkout, so don't claim one is valid here
-            store('k4l-trial-code', v.toUpperCase());
-            setTrialText('Code ' + v.toUpperCase() + ' saved. We’ll check it when you check out. Every new caregiver gets 14 days of every region free either way.');
-            toast.info('Code saved', 'We’ll check it when you check out.');
-          }}>
-            <label className="sr-only" htmlFor="trialCode">Trial code</label>
-            <input className="input" id="trialCode" placeholder="Trial code (optional)" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-            <button className="btn btn-ghost btn-sm" type="submit">Apply</button>
-          </form>
-          <button className="btn btn-accent btn-block" style={{ marginTop: 16 }} type="button" onClick={startTrial}>Start 14-day free trial</button>
+          <div className="sum-trial"><Icon name="sparkle" /><span>New caregivers get 14 days free in every region they choose. No code needed.</span></div>
+          <button className="btn btn-accent btn-block" style={{ marginTop: 16 }} type="button" onClick={startTrial}>{roles.includes('caregiver') ? 'Manage my regions' : 'Start 14-day free trial'}</button>
           <button className="btn btn-ghost btn-block btn-sm" style={{ marginTop: 8 }} type="button" onClick={() => setSel(n === REGIONS.length ? [] : REGIONS.map((r) => r.key))}>{n === REGIONS.length ? 'Clear all regions' : 'Add all 16 regions'}</button>
         </div>
       </aside>
@@ -117,7 +103,7 @@ export default function MembershipPage() {
           <div className="ph-aside">
             <div className="notice">
               <svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>
-              <p><strong>Have a trial code?</strong> Start your 14-day all-access trial. Enter your code at checkout and every region is free for 14 days.</p>
+              <p><strong>14 days free, no code needed.</strong> Your trial starts when you create a caregiver account and covers every region you choose.</p>
             </div>
           </div>
         </div>
@@ -143,14 +129,14 @@ export default function MembershipPage() {
             </details>
             <details>
               <summary>What happens after the 14-day trial?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">You keep the regions you selected here at $8.99 a month each, billed in one charge. If you select none, nothing is charged.</div>
+              <div className="faq-a">Subscribe to keep access for $8.99 a month per region. If you don’t subscribe, you won’t be charged.</div>
             </details>
           </div>
         </div>
       </div>
     </section>
     <CtaBand id="cta-mem" title="Not sure where to start?" accent="Try them all."
-      text="Fourteen days of every region, free. Then keep only the ones you work in."
+      text="Try your chosen regions free for 14 days. Then keep only the ones you work in."
       tiles={[
         { href: "/join?role=caregiver", icon: "user-plus", label: "Create your caregiver profile", tone: "accent", sub: "Build your profile, get verified and reply to families." },
         { href: "/requests", icon: "search", label: "Browse care requests", tone: "glass", sub: "See what families need, region by region." },

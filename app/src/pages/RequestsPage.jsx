@@ -60,7 +60,7 @@ function Card({ r }) {
         <div className="rc-field"><div className="k"><Icon name="hourglass" />Duration</div><div className="v">{r.duration}</div></div>
         <div className="rc-field"><div className="k"><Icon name="clock" />Hours</div><div className="v">{r.hours ? r.hours + ' hrs / wk' : r.sched.livein ? 'Live-in' : 'To discuss'}</div></div>
       </div>
-      <div className="rc-foot"><span className="rc-note">$8.99/mo · cancel anytime · every region free for 14 days</span><a className="btn btn-accent btn-sm" href={'/membership?region=' + reg.key}><Icon name="unlock" />Unlock {reg.name} · $8.99/mo</a></div>
+      <div className="rc-foot"><span className="rc-note">$8.99/mo · cancel anytime · chosen regions free for 14 days</span><a className="btn btn-accent btn-sm" href={'/membership?region=' + reg.key}><Icon name="unlock" />Unlock {reg.name} · $8.99/mo</a></div>
     </article>
   );
 }
@@ -238,7 +238,7 @@ export default function RequestsPage() {
             </div>
             <div className="notice" style={{ marginTop: 24 }}>
               <Icon name="info" />
-              <p><strong>Titles and descriptions are blurred</strong> until you unlock that region for $8.99 a month. New caregivers get every region free for 14 days.</p>
+              <p><strong>Titles and descriptions are blurred</strong> until you unlock that region for $8.99 a month. New caregivers get their chosen regions free for 14 days.</p>
             </div>
           </div>
         </div>

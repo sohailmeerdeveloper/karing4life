@@ -2,10 +2,8 @@ import { CARE } from '../data/data.js';
 import { onCatalog } from '../lib/catalog.js';
 import { Avail, Avatar, CareTags, Chips, Field, PIcon, ScheduleView, SchedulePicker, Verified, regionName, Info } from './ui.jsx';
 
-export const CREDENTIALS = [
-  'RN (Registered Nurse)', 'LPN (Licensed Practical Nurse)', 'CNA (Certified Nursing Assistant)', 'HHA (Home Health Aide)', 'PCA (Personal Care Aide)',
-  'Physical Therapist', 'Occupational Therapist', 'Speech Therapist', 'Educational Therapist', 'Doula', 'Companion / non-skilled',
-];
+import CredentialOptions from '../components/CredentialOptions.jsx';
+
 export const LICENSED = /RN|LPN|CNA|HHA|Therap/;
 export const SKILLED = [];
 export const NONSKILLED = [];
@@ -43,7 +41,7 @@ export function AboutFields({ v, set }) {
       <div className="pf-row">
         <Field label="Primary credential">{(id) => (
           <select id={id} className="psel" value={v.credential || ''} onChange={(e) => set({ credential: e.target.value })}>
-            <option value="">Select…</option>{CREDENTIALS.map((c) => <option key={c}>{c}</option>)}
+            <CredentialOptions current={v.credential} />
           </select>
         )}</Field>
         <Field label="License number" optional tip="Only our team sees this. It’s checked against the NY Office of the Professions.">{(id) => <input id={id} className="pin" maxLength={40} value={v.license_number || ''} onChange={(e) => set({ license_number: e.target.value })} disabled={!LICENSED.test(v.credential || '')} placeholder={LICENSED.test(v.credential || '') ? 'e.g. 612345' : 'Not needed for this credential'} />}</Field>

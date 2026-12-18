@@ -6,7 +6,7 @@
 // Vercel env (Production): VITE_SUPABASE_URL, SUPABASE_SECRET_KEY, RESEND_API_KEY, EMAIL_FROM.
 import { createClient } from '@supabase/supabase-js';
 import { welcomeEmail } from './_lib/emails.js';
-import { emailConfigured, sendEmail } from './_lib/resend.js';
+import { emailConfigured, isTestMailbox, sendEmail } from './_lib/resend.js';
 
 const ROLE_ORDER = ['family', 'socialworker', 'caregiver', 'agency'];
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -23,6 +23,8 @@ export async function POST(request) {
   const { data: { user } = {}, error: ue } = await db.auth.getUser(token);   // verifies the token with Supabase Auth
   if (ue || !user) return json(401, { error: 'sign in first' });
   if (!user.email || !user.email_confirmed_at) return json(409, { error: 'email not confirmed yet' });
+
+  if (isTestMailbox(user.email)) return json(200, { skipped: 'test account' });
 
   // Claim the flag first so two tabs can't both send it.
   const { data: claimed, error: ce } = await db.from('profiles').update({ welcome_sent_at: new Date().toISOString() })

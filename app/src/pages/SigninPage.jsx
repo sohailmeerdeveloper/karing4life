@@ -14,20 +14,21 @@ import { GoogleButton } from '../components/GoogleButton.jsx';
 
 export default function SigninPage() {
   useTitle('Sign in · Karing4Life');
-  const { next, forgot: forgotParam } = useQuery();
+  const { next, forgot: forgotParam, google } = useQuery();
   const navigate = useNavigate();
   const { user, ready } = useAuth();
+  const [remember, setKeep] = useState(true);
   const [forgot, setForgot] = useState(forgotParam === '1');
   const [unconfirmed, setUnconfirmed] = useState('');   // email that signed in before confirming
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(google === 'failed' ? 'Sign-in was canceled or the link expired. Please try again or use your email.' : '');
   const [fpErr, setFpErr] = useState('');
   const [fpBusy, setFpBusy] = useState(false);   // forgot password: security check + request in flight   // forgot-password field error, shown under the field like /join
   const fpRef = useRef(null);
   // only our own pages (e.g. /portal/…, /kommunity), never another site or the auth pages themselves
   const dest = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/^\/(signin|join)\b/.test(next) ? next : '/portal';
 
-  useEffect(() => { if (ready && user) navigate(dest, { replace: true }); }, [ready, user, dest, navigate]);
+  useEffect(() => { if (ready && user && !busy) navigate(dest, { replace: true }); }, [ready, user, busy, dest, navigate]);
   // start the Cloudflare check while they type, so "Sign in" doesn't wait for it (QA R5 F7)
   useEffect(() => { if (ready && !user) prepareCaptcha(); }, [ready, user]);
 
@@ -38,9 +39,9 @@ export default function SigninPage() {
     if (!em.value.trim() || !pw.value) { (em.value ? pw : em).focus(); setErr('Enter your email and password.'); return; }
     if (!EMAIL_RE.test(em.value.trim())) { em.focus(); setErr('That doesn’t look like an email address.'); return; }
     setBusy(true);
-    setRemember(e.currentTarget.elements.sKeep.checked);
     let cap;
     try { cap = await captcha(); } catch (err) { setBusy(false); setErr(err.message); return; }
+    setRemember(remember);
     const { data, error } = await supabase.auth.signInWithPassword({ email: em.value.trim(), password: pw.value, options: cap });
     if (error && /email not confirmed/i.test(error.message)) {
       setBusy(false); setUnconfirmed(em.value.trim());
@@ -53,11 +54,11 @@ export default function SigninPage() {
     }
     const { data: p } = await supabase.from('profiles').select('status').eq('id', data.user.id).maybeSingle();
     if (p?.status === 'suspended') {
-      await supabase.auth.signOut(); setBusy(false);
+      await supabase.auth.signOut({ scope: 'local' }); setBusy(false);
       setErr('This account is suspended. Contact us if you think this is a mistake.'); return;
     }
     toast('Welcome back');
-    navigate(dest, { replace: true });
+    setBusy(false); // Navigate only after AuthProvider has accepted this tab’s session.
   };
   const resendConfirm = async () => {
     let cap;
@@ -90,8 +91,7 @@ export default function SigninPage() {
           <div className="sc-logo"><LogoImg alt="Karing4Life logo" width="72" height="72" /></div>
           <h1>Welcome back</h1>
           <p className="sc-sub">Sign in to your Karing4Life account.</p>
-          <GoogleButton style={{ marginTop: 24 }} />
-          <div className="sc-divider">or with email</div>
+          <GoogleButton remember={remember} />
           <form id="signinForm" onSubmit={onSubmit} style={{ display: 'grid', gap: '16px' }} noValidate>
             <div className="field"><label htmlFor="sEmail">Email</label><input className="input" id="sEmail" type="email" inputMode="email" autoComplete="username" required /></div>
             <div className="field">
@@ -102,7 +102,7 @@ export default function SigninPage() {
               </div>
             </div>
             <div className="sc-row">
-              <label className="check" style={{ fontSize: '14px' }}><input type="checkbox" id="sKeep" defaultChecked />Keep me signed in</label>
+              <label className="check" style={{ fontSize: '14px' }}><input type="checkbox" id="sKeep" checked={remember} onChange={(e) => setKeep(e.target.checked)} />Keep me signed in</label>
               <button type="button" className="link-btn" id="forgotLink" aria-expanded={forgot} aria-controls="forgotPanel" onClick={() => { setForgot(!forgot); if (!forgot) setTimeout(() => fpRef.current?.focus(), 50); }}>Forgot password?</button>
             </div>
             <div className={'forgot-panel' + (forgot ? ' open' : '')} id="forgotPanel">

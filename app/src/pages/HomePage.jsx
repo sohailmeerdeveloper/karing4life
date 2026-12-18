@@ -96,7 +96,7 @@ export default function HomePage() {
               </div>
               <h3>Nurses &amp; caregivers</h3>
               <p className="aud-lead">Own your profile: your rates, your schedule, your clients.</p>
-              <div className="aud-price"><div className="ap-big">$8.99 <small>/ month per region</small></div><div className="ap-sub">after a 14-day trial with every region</div></div>
+              <div className="aud-price"><div className="ap-big">$8.99 <small>/ month per region</small></div><div className="ap-sub">after 14 days free in your chosen regions</div></div>
               <ul className="aud-list">
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Read every family request in your regions</li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Set your status: Available or Fill-in</li>

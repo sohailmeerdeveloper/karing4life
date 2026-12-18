@@ -17,7 +17,7 @@ const FAQ = {
     ['Is my address shown?', 'Never. Only your town and region appear. Share your phone number or address only when you’re ready.'],
   ]],
   caregivers: ['steth', 'Caregivers', [
-    ['How does the free trial work?', 'You get 14 days free in every region you choose. After that, Region Access is $8.99 a month per region. Cancel any region anytime.'],
+    ['How does the free trial work?', 'Your 14-day trial starts automatically at caregiver signup. No code is needed. It covers every region you choose. After that, Region Access is $8.99 a month per region. Cancel any region anytime.'],
     ['What do Available and Fill-in mean?', 'Available means you’re open for regular work. Fill-in means you take shifts or a few days. Families can message you either way.'],
     ['How do I get verified?', 'Upload a government ID (or a library card), plus your license if you’re licensed, or 2–3 references if you’re not. Our team reviews every document by hand.'],
     ['Do families pay to receive my messages?', 'No. When you reach out to a family, the conversation is always free for them.'],

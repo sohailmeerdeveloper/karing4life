@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusTrap, useTitle } from '../lib/hooks.js';
+import { useFocusTrap, useQuery, useTitle } from '../lib/hooks.js';
 import { Icon, RegionOptions } from '../components/bits.jsx';
 import { supabase, errText } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -76,7 +76,16 @@ export default function KommunityPage() {
   const [cat, setCat] = useState('');
   const [region, setRegion] = useState('');
   const [text, setText] = useState('');
-  const [openId, setOpenId] = useState(null);
+  const { post: linkedId } = useQuery();
+  const [openId, setOpenId] = useState(linkedId || null);
+  const linkedCard = useRef(null);
+  const loaded = items !== null;
+  useEffect(() => {
+    if (!loaded || !linkedId) return;
+    setOpenId(linkedId);
+    if (linkedCard.current) requestAnimationFrame(() => linkedCard.current?.scrollIntoView({ block: 'center' }));
+    else toast.info('This item is no longer available.');
+  }, [linkedId, loaded]);
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
@@ -125,7 +134,7 @@ export default function KommunityPage() {
         {items === null ? <div className="kk-grid">{[1, 2, 3].map((i) => <div key={i} className="kk-card" style={{ height: 220, opacity: .5 }} />)}</div>
           : list.length === 0 ? <div className="kk-card" style={{ alignItems: 'center', textAlign: 'center', padding: 48 }}><span className="kk-ic"><Icon name="sparkle" /></span><h3>Nothing here yet</h3><p>Be the first to share something a neighbor could use.</p></div>
           : <><h2 className="sr-only">Shared items</h2><div className="kk-grid">{list.map((p) => (
-            <article key={p.id} className="kk-card">
+            <article key={p.id} className="kk-card" ref={p.id === linkedId ? linkedCard : null}>
               <div className="flex" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
                 <span className="kk-ic"><Icon name={CAT_ICON[p.category] || 'sparkle'} /></span>
                 <span className={'badge ' + (p.status === 'claimed' ? 'badge-line' : 'badge-sand')}>{p.status === 'claimed' ? 'Claimed' : p.condition}</span>

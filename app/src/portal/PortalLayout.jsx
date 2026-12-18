@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../lib/auth.jsx';
 import { supabase } from '../lib/supabase.js';
 import { usePortal } from './context.jsx';
-import { NAV, FOOT, ROLE_META } from './nav.js';
+import { NAV, FOOT, ROLE_META, notificationPath } from './nav.js';
 import { Avatar, IconBtn, PIcon, timeAgo, ConfirmHost, Skel, initials } from './ui.jsx';
 import { VerifyCodeHost } from './VerifyCode.jsx';
 import { WelcomeGuide, hasSeenGuide } from './pages/Help.jsx';
@@ -65,7 +65,7 @@ function Bell() {
   const go = async (n) => {
     setOpen(false);
     if (!n.read_at) { await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id); refreshCounts(); }
-    if (n.link) navigate(n.link.startsWith('/portal/') ? n.link : base);
+    if (n.link) navigate(notificationPath(n.link, base));
   };
   const readAll = async () => {
     await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', me).is('read_at', null);
@@ -94,7 +94,7 @@ function Bell() {
     </div>
   );
 }
-export const ICON_OF = { message: 'msg', post: 'list', verification: 'shieldCheck', billing: 'receipt', welcome: 'sparkle', report: 'flag', trial: 'hourglass', license: 'fileCheck' };
+export const ICON_OF = { korner: 'msg', message: 'msg', post: 'list', verification: 'shieldCheck', billing: 'receipt', welcome: 'sparkle', report: 'flag', trial: 'hourglass', license: 'fileCheck' };
 
 function Me() {
   const { profile, user, signOut } = useAuth();
