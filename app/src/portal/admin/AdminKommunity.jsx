@@ -54,7 +54,7 @@ export default function AdminKommunity() {
                   {p.status === 'hidden' ? (
                     <details><summary>{p.title}</summary><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p></details>
                   ) : (
-                    <a className="trunc" style={{ display: 'block', textDecoration: 'underline' }} href={`/kommunity?post=${p.id}`} target="_blank" rel="noopener noreferrer">
+                    <a className="trunc" style={{ display: 'block', textDecoration: 'underline' }} href={`/kommunity?post=${p.id}`}>
                       <strong>{p.title}</strong>
                     </a>
                   )}

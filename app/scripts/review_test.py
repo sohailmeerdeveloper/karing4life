@@ -274,6 +274,7 @@ with sync_playwright() as pw:
     page.get_by_text('Mark reviewed',exact=True).wait_for()
     link = page.get_by_role('link', name='Open item')
     assert link.get_attribute('href') == '/kommunity?post=' + post
+    assert link.get_attribute('target') in (None, '_self')
     page.get_by_text('Hidden item', exact=True).click()
     assert page.get_by_text('Private review', exact=True).is_visible()
     capture(page, '.card:has-text("Mark reviewed")', 'moderation')
