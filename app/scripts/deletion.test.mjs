@@ -29,3 +29,16 @@ for (const scenario of ['member', 'denied', 'unconfirmed', 'accepted', 'failed']
     if (response.ok) assert.equal((await response.json()).receipt, scenario === 'unconfirmed' ? 'skipped' : scenario);
   });
 }
+
+test('deletion notice uses the branded alert layout and web support', async () => {
+  const { deletionEmail } = await import('../api/_lib/emails.js');
+  const { html, text } = deletionEmail();
+  assert.match(html, /icon-192.png/);
+  assert.match(html, /#b42330/);
+  assert.match(html, /#fff5f5/);
+  assert.doesNotMatch(html, /mailto:|undefined/);
+  for (const body of [html, text]) {
+    assert.match(body, /permanently deleted/);
+    assert.ok(body.includes('https://karing4life.com/contact'));
+  }
+});

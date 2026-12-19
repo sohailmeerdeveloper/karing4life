@@ -123,7 +123,7 @@ const WELCOME = {
   family: {
     lead: 'You’re in. Karing4Life helps you find a trusted caregiver for someone you love, right in your part of New York.',
     steps: [
-      ['Post a care request', 'Describe who needs care, when and where. It stays open for 14 days.'],
+      ['Post a care request', 'Describe who needs care, when and where. Your dashboard shows when the request expires.'],
       ['Browse caregivers', 'Search by region, type of care and schedule. Verified caregivers show a badge.'],
       ['Message privately', 'Chat inside Karing4Life. Your phone and address stay private until you share them.'],
     ],
@@ -133,13 +133,13 @@ const WELCOME = {
     lead: 'Welcome aboard. Karing4Life helps you find trusted caregivers for the families you support.',
     steps: [
       ['Upload your degree or license', 'An MSW degree or LCSW license unlocks posting and contacting caregivers.'],
-      ['Post a care request', 'Share what your client needs. Requests stay open for 14 days.'],
+      ['Post a care request', 'Share what your client needs. Check your dashboard for the expiration date.'],
       ['Message caregivers', 'Reach out privately and coordinate care in one place.'],
     ],
     cta: ['Upload my credential', '/portal/socialworker/verification'],
   },
   caregiver: {
-    lead: 'Welcome! Families across New York are looking for caregivers like you. Your first 14 days are free.',
+    lead: 'Welcome! Families across New York are looking for caregivers like you. Check your portal for your trial end date.',
     steps: [
       ['Finish your profile', 'Add your experience, the care you offer and when you’re available.'],
       ['Get verified', 'Upload your ID (and license if you have one) to earn the verified badge families trust.'],
@@ -170,11 +170,11 @@ export function welcomeEmail(role, fullName) {
       body: eyebrow('Welcome') + h1('Your account is', 'ready.') + p(hi) + p(esc(w.lead))
         + p('<strong style="color:' + BRAND.ink + '">Three quick steps to get started:</strong>', 'margin-bottom:10px')
         + steps(w.steps) + button(w.cta[0], url)
-        + small('Questions? Just reply to this email or write to <a href="mailto:info@karing4life.com" style="color:' + BRAND.olive + '">info@karing4life.com</a>. A real person reads every message.'),
+        + small('Questions? Use the contact form on Karing4Life.'),
       footnote: 'You’re receiving this because you created a Karing4Life account. You can change which emails you get in Settings.',
     }),
     text: textVersion([hi.replace(/&#39;/g, "'"), w.lead, 'Get started:', ...w.steps.map(([t, d], i) => `${i + 1}. ${t}: ${d}`), `${w.cta[0]}: ${url}`,
-      'Questions? Reply to this email or write to info@karing4life.com.']),
+      'Questions? Use the contact form on Karing4Life.']),
   };
 }
 
@@ -259,5 +259,26 @@ export function postsDigestEmail(fullName, items) {
       footnote: 'You’re receiving this daily summary because you offer care in these regions. ' + prefsNote,
     }),
     text: textVersion([hiName(fullName), 'New care requests in your regions:', ...shown.map((i) => `- ${i.title} (${i.where}): ${SITE + i.link}`), more > 0 ? `And ${more} more: ${url}` : url]),
+  };
+}
+
+export function deletionEmail() {
+  const subject = 'Your Karing4Life account has been deleted';
+  const url = SITE + '/contact';
+  const red = '#b42330';
+  const detail = 'Your account has been permanently deleted. You can no longer sign in or access your profile and messages.';
+  const help = 'If you did not expect this change, please contact our team through the website. Never share your password or a sign-in code.';
+  return {
+    subject,
+    html: layout({
+      title: subject, preheader: 'Your account was removed. Contact us if this was unexpected.', alert: true,
+      body: eyebrow('Account alert', red)
+        + h1('Your account has been', '<span style="color:' + red + '">deleted.</span>')
+        + p(detail)
+        + panel('<strong style="color:' + red + '">Didn’t expect this?</strong><br>' + help, '#fff1f2')
+        + button('Contact Karing4Life', url, red) + linkFallback(url),
+      footnote: 'This is a one-time confirmation of account deletion.',
+    }),
+    text: textVersion([detail, help, url]),
   };
 }

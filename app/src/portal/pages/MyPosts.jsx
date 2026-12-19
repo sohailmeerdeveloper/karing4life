@@ -94,7 +94,7 @@ export default function MyPosts() {
             <PostCard key={p.id} p={p} to={path + '/' + p.id} showState>
               <span className="small muted">
                 {data.count[p.id] || 0} conversation{data.count[p.id] === 1 ? '' : 's'}
-                {qq && <> · {Math.max(0, qq.free_limit + qq.extra - qq.used)} of {qq.free_limit + qq.extra} contacts left</>}
+                {qq && <> · {Math.max(0, settings.free_contacts_per_post + qq.extra - qq.used)} of {settings.free_contacts_per_post + qq.extra} contacts left</>}
               </span>
               <span className="actions">
                 {editable && <IconBtn icon="edit" size="sm" label="Edit" to={`${path}/${p.id}/edit`} />}

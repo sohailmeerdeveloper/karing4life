@@ -35,12 +35,18 @@ export function SettingsProvider({ children }) {
         const number = Number(value);
         if (Number.isFinite(number) && number >= 0) next[key] = number;
       }
-      setSettings(next);
+      setSettings(prev => Object.keys(next).length === Object.keys(prev).length
+        && Object.keys(next).every(k => prev[k] === next[k]) ? prev : next);
     };
+    const refreshVisible = () => { if (!document.hidden) load(); };
+    const timer = setInterval(refreshVisible, 30000);
+    document.addEventListener('visibilitychange', refreshVisible);
     load();
     window.addEventListener(settingsChanged, load);
     window.addEventListener('focus', load);
     return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
       request?.abort();
       window.removeEventListener(settingsChanged, load);
       window.removeEventListener('focus', load);

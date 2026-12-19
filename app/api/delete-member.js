@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { deletionEmail } from './_lib/emails.js';
 import { emailConfigured, isTestMailbox, sendEmail } from './_lib/resend.js';
 
 const reply = (status, body = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -23,11 +24,8 @@ export async function POST(request) {
   const result = await caller.rpc('admin_delete_user', { uid });
   if (result.error) return reply(409);
   if (!notify) return reply(200, { receipt: 'skipped' });
-  const text = 'Your Karing4Life account has been permanently deleted. If you did not expect this, please contact info@karing4life.com.';
   try {
-    await sendEmail(user.email, {
-      subject: 'Your Karing4Life account has been deleted', text, html: '<p>' + text + '</p>',
-    }, { idempotencyKey: 'deletion-' + user.id });
+    await sendEmail(user.email, deletionEmail(), { idempotencyKey: 'deletion-' + user.id });
     return reply(200, { receipt: 'accepted' });
   } catch {
     console.error('Deletion receipt failed for', user.id);

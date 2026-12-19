@@ -119,8 +119,8 @@ export default function PostView() {
           )}
           {own && !isAgency && quota && (
             <Card title="Contacts" icon="users">
-              <div className="flex between" style={{ marginBottom: 8 }}><strong style={{ fontSize: 26 }}>{Math.max(0, quota.free_limit + quota.extra - quota.used)}</strong><span className="small muted">left of {quota.free_limit + quota.extra}</span></div>
-              <Progress value={quota.used} max={quota.free_limit + quota.extra} tone={quota.free_limit + quota.extra - quota.used <= 2 ? 'warn' : ''} />
+              <div className="flex between" style={{ marginBottom: 8 }}><strong style={{ fontSize: 26 }}>{Math.max(0, settings.free_contacts_per_post + quota.extra - quota.used)}</strong><span className="small muted">left of {settings.free_contacts_per_post + quota.extra}</span></div>
+              <Progress value={quota.used} max={settings.free_contacts_per_post + quota.extra} tone={settings.free_contacts_per_post + quota.extra - quota.used <= 2 ? 'warn' : ''} />
               <p className="small muted" style={{ margin: '12px 0' }}>Reaching out to a caregiver uses one contact. Caregivers who message you first are always free.</p>
               <Btn variant="soft" icon="plus" block to={base + '/billing?post=' + p.id}>Add {settings.contact_pack_size} contacts</Btn>
             </Card>

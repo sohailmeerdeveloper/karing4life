@@ -48,7 +48,7 @@ export default function StartChat({ open, onClose, other, postId }) {
 
   if (!other) return null;
   const qq = quota[post];
-  const left = qq ? qq.free_limit + qq.extra - qq.used : settings.free_contacts_per_post;
+  const left = qq ? settings.free_contacts_per_post + qq.extra - qq.used : settings.free_contacts_per_post;
 
   const send = async () => {
     if (!text.trim()) { toast.error('Write a message first'); return; }
@@ -85,8 +85,8 @@ export default function StartChat({ open, onClose, other, postId }) {
               </select>
             )}</Field>
             <div>
-              <div className="flex between small" style={{ marginBottom: 6 }}><strong>Contacts left on this request</strong><span className="money">{Math.max(0, left)} of {qq ? qq.free_limit + qq.extra : settings.free_contacts_per_post}</span></div>
-              <Progress value={qq ? qq.used : 0} max={qq ? qq.free_limit + qq.extra : settings.free_contacts_per_post} tone={left <= 2 ? 'warn' : ''} />
+              <div className="flex between small" style={{ marginBottom: 6 }}><strong>Contacts left on this request</strong><span className="money">{Math.max(0, left)} of {qq ? settings.free_contacts_per_post + qq.extra : settings.free_contacts_per_post}</span></div>
+              <Progress value={qq ? qq.used : 0} max={qq ? settings.free_contacts_per_post + qq.extra : settings.free_contacts_per_post} tone={left <= 2 ? 'warn' : ''} />
             </div>
           </>))}
         {quotaHit && <Notice tone="danger" icon="alert">You’ve used all the contacts on this request. Add {settings.contact_pack_size} more for {money(settings.contact_pack_price)}, or wait for caregivers to message you (that’s always free).</Notice>}

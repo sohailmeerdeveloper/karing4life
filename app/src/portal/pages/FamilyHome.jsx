@@ -35,7 +35,7 @@ export default function FamilyHome() {
   }, [me, role]);
 
   const cooldown = data ? nextFreePost(data.posts, price('family_post_cooldown_days', 14)) : null;
-  const left = data?.quota ? Math.max(0, data.quota.free_limit + data.quota.extra - data.quota.used) : 0;
+  const left = data?.quota ? Math.max(0, settings.free_contacts_per_post + data.quota.extra - data.quota.used) : 0;
   const onSave = async (c) => {
     try { await toggleSave(me, c.user_id, !c.saved); setData((d) => ({ ...d, saved: d.saved + (c.saved ? -1 : 1), suggest: d.suggest.map((x) => (x.user_id === c.user_id ? { ...x, saved: !c.saved } : x)) })); toast(c.saved ? 'Removed from saved' : 'Saved'); }
     catch (e) { toast.error('Couldn’t save', errText(e)); }
@@ -75,8 +75,8 @@ export default function FamilyHome() {
               <h3 style={{ fontSize: 20 }}>{data.active.title}</h3>
               <div className="post-meta" style={{ margin: '6px 0 16px' }}><span><PIcon name="pin" />{regionName(data.active.region_key)}</span><span><PIcon name="hourglass" />Closes {fmtDate(data.active.expires_at)}</span></div>
               {data.quota && <>
-                <div className="flex between small" style={{ marginBottom: 6 }}><strong>Contacts used</strong><span className="money">{data.quota.used} of {data.quota.free_limit + data.quota.extra}</span></div>
-                <Progress value={data.quota.used} max={data.quota.free_limit + data.quota.extra} tone={left <= 2 ? 'warn' : ''} />
+                <div className="flex between small" style={{ marginBottom: 6 }}><strong>Contacts used</strong><span className="money">{data.quota.used} of {settings.free_contacts_per_post + data.quota.extra}</span></div>
+                <Progress value={data.quota.used} max={settings.free_contacts_per_post + data.quota.extra} tone={left <= 2 ? 'warn' : ''} />
               </>}
             </Card>
           ) : (

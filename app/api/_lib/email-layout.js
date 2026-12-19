@@ -66,7 +66,7 @@ export function steps(items) {
  *  body      inner HTML (use h1/p/button/... above)
  *  footnote  why they got this email (security emails say "if this wasn't you…")
  */
-export function layout({ title, preheader = '', body, footnote = '' }) {
+export function layout({ title, preheader = '', body, footnote = '', alert = false }) {
   return `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml">
 <head>
@@ -83,21 +83,21 @@ export function layout({ title, preheader = '', body, footnote = '' }) {
   a{color:${BRAND.olive}}
 </style>
 </head>
-<body style="margin:0;padding:0;background:${BRAND.cream};-webkit-text-size-adjust:100%">
+<body style="margin:0;padding:0;background:${alert ? '#fff5f5' : BRAND.cream};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BRAND.cream}" style="background:${BRAND.cream}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${alert ? '#fff5f5' : BRAND.cream}" style="background:${alert ? '#fff5f5' : BRAND.cream}">
 <tr><td align="center" class="k4l-outer" style="padding:28px 16px 20px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px">
     <tr><td align="center" style="padding:0 0 18px">
       <a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${ASSETS}/icon-192.png" width="84" height="84" alt="Karing4Life" style="display:block;border:0;border-radius:22px;width:84px;height:84px"></a>
     </td></tr>
-    <tr><td class="k4l-card" bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:36px 40px 28px;border:1px solid ${BRAND.olive100};box-shadow:0 10px 30px rgba(40,54,24,.06)">
+    <tr><td class="k4l-card" bgcolor="#ffffff" style="background:#ffffff;border-radius:24px;padding:36px 40px 28px;border:1px solid ${alert ? '#fecaca' : BRAND.olive100};box-shadow:0 10px 30px rgba(40,54,24,.06)">
       ${body}
       <p style="margin:26px 0 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${BRAND.text}">With care,<br><strong style="color:${BRAND.ink}">The Karing4Life team</strong></p>
     </td></tr>
     <tr><td align="center" style="padding:18px 18px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${BRAND.muted}">
       ${footnote ? `<p style="margin:0 0 10px">${footnote}</p>` : ''}
-      <p style="margin:0 0 6px"><a href="${SITE}" style="color:${BRAND.olive};text-decoration:none;font-weight:bold">karing4life.com</a> &nbsp;·&nbsp; <a href="mailto:info@karing4life.com" style="color:${BRAND.olive};text-decoration:none">info@karing4life.com</a></p>
+      <p style="margin:0 0 6px"><a href="${SITE}" style="color:${BRAND.olive};text-decoration:none;font-weight:bold">karing4life.com</a> &nbsp;·&nbsp; <a href="${SITE}/contact" style="color:${BRAND.olive};text-decoration:none">Contact us</a></p>
       <p style="margin:0">Connecting New York families with trusted caregivers.</p>
     </td></tr>
   </table>

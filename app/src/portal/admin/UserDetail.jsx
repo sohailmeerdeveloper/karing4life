@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, q, errText } from '../../lib/supabase.js';
@@ -12,6 +13,7 @@ import { PaymentTable } from '../pages/Billing.jsx';
 import { postState } from '../PostCard.jsx';
 
 export default function UserDetail() {
+  const { contact_pack_size: packSize } = useSettings();
   const { id } = useParams();
   const { me, base } = usePortal();
   const navigate = useNavigate();
@@ -66,9 +68,9 @@ export default function UserDetail() {
     toast(`Trial extended by ${days} days`); reload(true);
   };
   const addContacts = async (post) => {
-    const { error } = await supabase.rpc('admin_add_contacts', { p_post: post.id, n: 10 });
+    const { error } = await supabase.rpc('admin_add_contacts', { p_post: post.id, n: packSize });
     if (error) { toast.error('Couldn’t add contacts', errText(error)); return; }
-    toast('10 contacts added', post.title); reload(true);
+    toast(`${packSize} contacts added`, post.title); reload(true);
   };
   const hidePost = async (post, hide) => {
     const { error } = await supabase.from('posts').update({ status: hide ? 'hidden' : 'open', flagged: false }).eq('id', post.id);
@@ -149,7 +151,7 @@ export default function UserDetail() {
                   <span className="r-main"><span className="r-t">{x.title}</span><span className="r-s">{x.kind === 'agency' ? 'Job' : 'Care request'} · {regionName(x.region_key)} · {timeAgo(x.created_at)}{x.edit_count ? ` · edited ${x.edit_count}×` : ''}</span></span>
                   <span className="r-end">
                     {x.flagged && <Badge tone="warn" icon="flag">Flagged</Badge>}<Badge tone={tone}>{st}</Badge>
-                    {x.kind !== 'agency' && <IconBtn icon="plus" size="sm" tone="success" label="Add 10 contacts (free)" onClick={() => addContacts(x)} />}
+                    {x.kind !== 'agency' && <IconBtn icon="plus" size="sm" tone="success" label={`Add ${packSize} contacts (free)`} onClick={() => addContacts(x)} />}
                     {x.status === 'hidden' ? <IconBtn icon="eye" size="sm" tone="success" label="Restore post" onClick={() => hidePost(x, false)} /> : <IconBtn icon="eyeOff" size="sm" tone="danger" label="Hide post" onClick={() => hidePost(x, true)} />}
                   </span>
                 </div>

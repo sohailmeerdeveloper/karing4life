@@ -80,7 +80,7 @@ export default function Billing() {
               {loading ? <Skel h={60} n={2} /> : !data.posts.length ? <Empty icon="list" title="No requests yet" body={`Each request comes with ${settings.free_contacts_per_post} free contacts.`} action={<Btn variant="accent" icon="plus" to={base + '/requests/new'}>Post a request</Btn>} /> : (
                 <div className="stack-sm">{data.posts.map((p) => {
                   const qq = data.quotas[p.id];
-                  const total = qq ? qq.free_limit + qq.extra : settings.free_contacts_per_post, used = qq?.used || 0;
+                  const total = qq ? settings.free_contacts_per_post + qq.extra : settings.free_contacts_per_post, used = qq?.used || 0;
                   const open = p.status === 'open' && new Date(p.expires_at) > new Date();
                   return (
                     <div key={p.id} className="doc-row" style={focusPost === p.id ? { borderColor: 'var(--olive)', boxShadow: '0 0 0 3px rgba(var(--olive-rgb),.12)' } : undefined}>
