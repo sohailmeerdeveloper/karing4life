@@ -69,3 +69,12 @@ for (const scenario of [...testAddresses.keys(), 'new', 'multiple unread', 'read
     }
   });
 }
+
+test('repeat reminders include the original New York message time', async () => {
+  const { messageEmail } = await import('../api/_lib/emails.js');
+  const reminder = time => messageEmail('QA', 'Test', '/portal/family/messages/test', time);
+  const first = reminder('2026-12-19T18:24:00Z');
+  assert.notEqual(first.subject, reminder('2026-12-19T18:28:00Z').subject);
+  for (const part of [first.subject, first.html, first.text]) assert.match(part, /1:24 PM EST/);
+  assert.equal(first.subject, reminder('2026-12-19T18:24:00Z').subject);
+});

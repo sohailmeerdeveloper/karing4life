@@ -202,19 +202,26 @@ const hiName = (n) => (firstName(n) ? `Hi ${esc(firstName(n))},` : 'Hi there,');
 const prefsNote = 'You can turn these emails off any time in your portal under Settings → Email notifications.';
 
 /** Someone sent a message. The text itself is never emailed, only who it's from. */
-export function messageEmail(fullName, from, link) {
+export function messageEmail(fullName, from, link, createdAt) {
   const url = SITE + link;
+  // Give repeated reminders distinct, stable subjects and visible context in Gmail.
+  const sent = new Date(createdAt);
+  const when = Number.isFinite(sent.getTime()) ? sent.toLocaleString('en-US', {
+    timeZone: 'America/New_York', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  }) : '';
   return {
-    subject: `New message from ${from} on Karing4Life`,
+    subject: `New message from ${from} on Karing4Life${when ? ' · ' + when : ''}`,
     html: layout({
       title: 'New message', preheader: `${from} sent you a message. Open Karing4Life to read and reply.`,
       body: eyebrow('New message') + h1('You have a new', 'message.') + p(hiName(fullName))
         + p(`<strong style="color:${BRAND.ink}">${esc(from)}</strong> sent you a message on Karing4Life.`)
+        + (when ? small('Sent ' + when) : '')
         + panel('For your privacy, messages stay inside Karing4Life. Open the conversation to read it and reply.')
         + button('Read and reply', url) + linkFallback(url),
       footnote: 'You’re receiving this because you have an unread message. ' + prefsNote,
     }),
-    text: textVersion([hiName(fullName), `${from} sent you a message on Karing4Life. Read and reply: ${url}`]),
+    text: textVersion([hiName(fullName), `${from} sent you a message on Karing4Life.`, ...(when ? ['Sent ' + when] : []), 'Read and reply: ' + url]),
   };
 }
 

@@ -66,7 +66,7 @@ export async function runInstantEmails(db = adminDb(), now = Date.now()) {
           // A message the recipient sent BEFORE this one doesn't mean they've seen the reply.
           skip = replied > 0;
         }
-        if (!skip) msg = messageEmail(prof.full_name, n.title.replace(/^New message from\s+/i, '') || 'A member', n.link);
+        if (!skip) msg = messageEmail(prof.full_name, n.title.replace(/^New message from\s+/i, '') || 'A member', n.link, n.created_at);
       } else if (prof.status !== 'suspended') {
         msg = verificationEmail(prof.full_name, /verified/i.test(n.title) && !/another look/i.test(n.title), n.body, n.link || '/portal');
       }
