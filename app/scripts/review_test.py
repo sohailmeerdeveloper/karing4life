@@ -217,6 +217,8 @@ with sync_playwright() as pw:
     for width in [320,360,375,390,414,480,768,1024,1440]:
         other.set_viewport_size({'width':width,'height':820})
         fits(other)
+        tabs = other.get_by_role('tablist', name='Profile sections')
+        assert tabs.evaluate('el => el.scrollWidth <= el.clientWidth'), width
         if width == 375:
             other.get_by_role('button', name='Monday', exact=True).click()
             other.get_by_role('button', name='Wednesday', exact=True).click()

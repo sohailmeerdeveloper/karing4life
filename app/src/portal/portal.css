@@ -387,6 +387,18 @@ a.check-item:hover { border-color: var(--olive); background: var(--olive-50); co
 .seg button[aria-selected="true"] { background: var(--white); color: var(--ink); box-shadow: var(--shadow-sm); }
 .seg .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: rgba(var(--ink-rgb), .08); font-size: 11px; display: grid; place-items: center; }
 .seg button[aria-selected="true"] .n { background: var(--olive); color: #fff; }
+@media (max-width: 420px) {
+  .seg[aria-label="Profile sections"] { display: grid; grid-template-columns: 1fr 1.2fr 1fr; }
+  .seg[aria-label="Profile sections"] button {
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    padding: 4px;
+    justify-content: center;
+    white-space: normal;
+    font-size: 13px;
+  }
+}
 
 /* toolbar (search + filters) */
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
