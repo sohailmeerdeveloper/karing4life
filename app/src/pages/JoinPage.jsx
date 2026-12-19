@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTitle, useQuery } from '../lib/hooks.js';
-import CredentialOptions from '../components/CredentialOptions.jsx';
+import { SignupCredential } from '../components/CredentialOptions.jsx';
 import { RegionChips, RegionOptions, Icon } from '../components/bits.jsx';
 import { PwToggle } from '../components/PwToggle.jsx';
 import { ROLE_COPY, R, CARE } from '../data/data.js';
@@ -85,7 +85,12 @@ export default function JoinPage() {
     });
     setErrs(found);
     const bad = fields.filter((i) => found[i.id]);
-    if (bad.length) { bad[0].focus(); return; }
+    if (bad.length) {
+      const first = bad[0];
+      if (first.id === 'gCred' && !first.getClientRects().length) form.querySelector('#credential-trigger').focus();
+      else first.focus();
+      return;
+    }
     const val = (id) => form.querySelector('#' + id)?.value?.trim() || '';
     if (PRELAUNCH) { openPrelaunch('signup', val('jEmail')); return; }
     const fieldsData = new FormData(form);
@@ -110,6 +115,7 @@ export default function JoinPage() {
     if (data.session) { toast('Account created', NEXT[role]); navigate('/portal/' + role + '/onboarding'); }
     else toast('Check your email', 'Click the link we sent to confirm your address, then sign in.', 'confirmation');
     form.reset();
+    setFormKey(key => key + 1);
   };
   return (
     <>
@@ -234,10 +240,8 @@ export default function JoinPage() {
               <div className="role-fields active" data-role="caregiver">
                 <div className="fieldset-title">Credentials</div>
                 <div className="field">
-                  <label htmlFor="gCred">Primary credential</label>
-                  <select className="select" id="gCred" required>
-                    <CredentialOptions />
-                  </select>
+                  <label id="credential-label" htmlFor="gCred">Primary credential</label>
+                  <SignupCredential />
                   <FieldErr id="gCred" errs={errs} />
                 </div>
                 <div className="field">

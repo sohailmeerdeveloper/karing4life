@@ -50,7 +50,16 @@ export default function AdminKommunity() {
             <thead><tr><th>Item</th><th>Shared by</th><th>Region</th><th>Status</th><th className="num">Comments</th><th /></tr></thead>
             <tbody>{data.posts.map((p) => (
               <tr key={p.id}>
-                <td className="first" style={{ maxWidth: 360 }}><strong className="trunc" style={{ display: 'block' }}>{p.title}</strong><span className="small muted">{p.category} · {p.condition} · {timeAgo(p.created_at)}</span></td>
+                <td className="first" style={{ maxWidth: 360 }}>
+                  {p.status === 'hidden' ? (
+                    <details><summary>{p.title}</summary><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p></details>
+                  ) : (
+                    <a className="trunc" style={{ display: 'block', textDecoration: 'underline' }} href={`/kommunity?post=${p.id}`} target="_blank" rel="noopener noreferrer">
+                      <strong>{p.title}</strong>
+                    </a>
+                  )}
+                  <span className="small muted">{p.category} · {p.condition} · {timeAgo(p.created_at)}</span>
+                </td>
                 <td data-l="By">{data.members[p.author_id]?.full_name || '—'} {flags.data?.some((f) => f.user_id === p.author_id) && <Badge tone="warn" icon="flag">Review</Badge>}</td>
                 <td data-l="Region">{regionName(p.region_key)}</td>
                 <td data-l="Status"><Badge tone={p.status === 'hidden' ? 'danger' : p.status === 'claimed' ? 'line' : 'ok'}>{p.status}</Badge></td>

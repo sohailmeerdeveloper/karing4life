@@ -75,6 +75,9 @@ def serve(route):
         data = [dict(user_id=uid, care_types=['rn', 'companion'], recipient='Pediatric', duration='Fill-in')]
     if table == 'notifications':
         data = [dict(id=uid, kind='korner', title='New comment on your Kommunity Korner post', body='Open the discussion to read and reply.', link='/kommunity?post=' + post, created_at=now)]
+    if table == 'kk_posts':
+        data = [dict(id=post, title='Open item', author_id=uid, status='open', created_at=now),
+                dict(id=uid, title='Hidden item', author_id=uid, status='hidden', body='Private review', created_at=now)]
     if table == 'kk_feed':
         data = [dict(id=post, title='Test item', body='Supplies to share', category='Supplies',
                      comments=1, author_name='Member', created_at=now)]
@@ -147,9 +150,19 @@ with sync_playwright() as pw:
     assert signup[-1]['care_types'] == ['rn','companion']
     assert 'address' not in signup[-1] and 'zip' not in signup[-1]
     page.goto(origin + '/join?role=caregiver')
-    page.wait_for_selector('#gCred')
+    page.wait_for_selector('#gCred', state='attached')
     assert page.locator('#gCred optgroup').count() == 2
     assert page.locator('#gCred optgroup option').count() == 17
+    for width in [320, 360, 375, 390, 414, 480, 768]:
+        page.set_viewport_size({'width': width, 'height': 800})
+        page.locator('#credential-trigger').click()
+        headings = page.locator('.credential-picker h3')
+        assert headings.all_text_contents() == ['Non-Skilled Care', 'Skilled Care']
+        assert headings.evaluate_all('els => els.every(e => Number(getComputedStyle(e).fontWeight) >= 700)')
+        page.get_by_role('button', name='Companion caregiver', exact=True).click()
+        assert page.locator('#gCred').input_value() == 'Companion caregiver'
+        fits(page)
+    page.set_viewport_size({'width': 1280, 'height': 800})
     page.select_option('#gCred','PCA (Personal Care Assistant)')
     page.locator('[name=greg][value=nassau]').check()
     page.fill('#jName','QA Test')
@@ -201,7 +214,7 @@ with sync_playwright() as pw:
     other.reload()
     other.get_by_text('Schedule',exact=True).first.click()
     other.wait_for_selector('.day-b')
-    for width in [320,360,375,390,414,480]:
+    for width in [320,360,375,390,414,480,768,1024,1440]:
         other.set_viewport_size({'width':width,'height':820})
         fits(other)
         if width == 375:
@@ -213,7 +226,7 @@ with sync_playwright() as pw:
           return [el.innerText, text.x-b.x,b.right-text.right]})""")
         assert len(dims)==7 and all(min(l,r)>=0 and abs(l-r)<1 for _,l,r in dims), (width,dims)
     ctx.close()
-    print('PASS remembered session, legacy credential and weekday fit at six widths')
+    print('PASS remembered session, legacy credential and weekday fit at nine widths')
     google=True
     pending=True
     user['app_metadata']['provider']='google'
@@ -259,6 +272,10 @@ with sync_playwright() as pw:
     page=ctx.new_page()
     login(page, True, '/portal/admin/kommunity')
     page.get_by_text('Mark reviewed',exact=True).wait_for()
+    link = page.get_by_role('link', name='Open item')
+    assert link.get_attribute('href') == '/kommunity?post=' + post
+    page.get_by_text('Hidden item', exact=True).click()
+    assert page.get_by_text('Private review', exact=True).is_visible()
     capture(page, '.card:has-text("Mark reviewed")', 'moderation')
     page.get_by_text('Mark reviewed',exact=True).click()
     page.get_by_text('Mark reviewed',exact=True).wait_for(state='hidden')

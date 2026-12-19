@@ -1,3 +1,6 @@
+import { useRef, useState } from 'react';
+import './credential-picker.css';
+
 const GROUPS = {
   'Non-Skilled Care': [
     'Newborn/Child caregiver', 'Live-in caregiver', 'Companion caregiver', 'Personal caregiver',
@@ -9,6 +12,38 @@ const GROUPS = {
     'Speech Therapist', 'Occupational Therapist', 'Educational Therapist', 'Doula',
   ],
 };
+
+export function SignupCredential() {
+  const dialog = useRef(null);
+  const select = useRef(null);
+  const [value, setValue] = useState('');
+  function choose(label) {
+    select.current.value = label;
+    select.current.dispatchEvent(new Event('change', { bubbles: true }));
+    dialog.current.close();
+  }
+  return <>
+    <select className="select credential-native" id="gCred" required ref={select}
+      onChange={event => setValue(event.target.value)}>
+      <CredentialOptions />
+    </select>
+    <button type="button" className="select credential-trigger" id="credential-trigger"
+      aria-haspopup="dialog" aria-labelledby="credential-label credential-trigger"
+      onClick={() => dialog.current.showModal()}>
+      {value || 'Choose a credential'}
+    </button>
+    <dialog className="credential-picker" ref={dialog} aria-label="Choose a credential">
+      <button type="button" className="btn btn-ghost" onClick={() => dialog.current.close()}>Cancel</button>
+      {Object.entries(GROUPS).map(([group, labels]) => (
+        <section key={group}>
+          <h3>{group}</h3>
+          {labels.map(label => <button key={label} type="button" aria-pressed={value === label}
+            onClick={() => choose(label)}>{label}</button>)}
+        </section>
+      ))}
+    </dialog>
+  </>;
+}
 
 export default function CredentialOptions({ current }) {
   // Keep older saved labels selectable until the member chooses a replacement.
