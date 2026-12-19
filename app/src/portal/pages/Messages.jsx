@@ -171,17 +171,30 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
   const ta = useRef(null);
   const name = display(member, other.role);
 
-  const markRead = useCallback(async () => { await supabase.rpc('mark_conversation_read', { p_conv: conv.id }); onRead(); }, [conv.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A realtime event alone does not mean the recipient has seen the message.
+  const latestIncoming = msgs?.findLast(m => m.sender_id !== me)?.id;
+  const onReadRef = useRef(onRead);
+  useEffect(() => { onReadRef.current = onRead; }, [onRead]);
+  useEffect(() => {
+    if (!latestIncoming) return;
+    let live = true, pending = false;
+    const markVisible = async () => {
+      if (document.hidden || pending) return;
+      pending = true;
+      const { error } = await supabase.rpc('mark_conversation_read', { p_conv: conv.id });
+      if (error) pending = false;
+      else if (live) onReadRef.current();
+    };
+    document.addEventListener('visibilitychange', markVisible);
+    markVisible();
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', markVisible);
+    };
+  }, [conv.id, latestIncoming]);
 
   useEffect(() => {
     let live = true;
-    threadMessages(conv.id).then((data) => {
-      if (!live) return;
-      setMsgs(data); markRead();
-    }, (error) => {
-      if (!live) return;
-      toast.error('Couldn’t load messages', errText(error)); setMsgs([]);
-    });
     // Realtime only says "a message arrived" (its text is encrypted); fetch the new ones decrypted.
     let pulling = false, again = false;
     const pull = async () => {
@@ -194,24 +207,39 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
           const since = known.length ? known[known.length - 1].created_at : null;
           const fresh = await threadMessages(conv.id, since);
           if (!live) return;
-          if (fresh.length) setMsgs((xs) => { const have = new Set((xs || []).map((x) => x.id)); return [...(xs || []), ...fresh.filter((m) => !have.has(m.id))]; });
+          setMsgs(xs => {
+            const have = new Set((xs || []).map(x => x.id));
+            const added = fresh.filter(m => !have.has(m.id));
+            return added.length ? [...(xs || []), ...added] : xs || [];
+          });
         } while (again && live);
-      } catch { /* the next event or a reload will catch up */ }
+      } catch (error) {
+        if (live && !msgsRef.current) {
+          toast.error('Couldn’t load messages', errText(error));
+          setMsgs(xs => xs || []);
+        }
+      }
       finally { pulling = false; }
     };
+    pull();
     const ch = supabase.channel('thread-' + conv.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conv.id}` }, ({ new: m }) => {
         if (msgsRef.current?.some((x) => x.id === m.id)) return;
         if (m.sender_id === me && msgsRef.current?.some((x) => x.temp)) return;  // my own send: its reply fills it in
         pull();
-        if (m.sender_id !== me) markRead();
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations', filter: `id=eq.${conv.id}` }, ({ new: c }) => {
         setTheirRead(c.user_a === me ? c.b_read_at : c.a_read_at);
       })
-      .subscribe();
-    return () => { live = false; supabase.removeChannel(ch); };
-  }, [conv.id, me, markRead]);
+      .subscribe(status => { if (status === 'SUBSCRIBED' && live) pull(); });
+    const catchUp = () => { if (!document.hidden) pull(); };
+    document.addEventListener('visibilitychange', catchUp);
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', catchUp);
+      supabase.removeChannel(ch);
+    };
+  }, [conv.id, me]);
 
   useEffect(() => { const el = body.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs]);
 
