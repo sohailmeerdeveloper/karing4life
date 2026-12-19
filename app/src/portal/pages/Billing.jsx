@@ -136,7 +136,7 @@ export default function Billing() {
               </>)}
             </ul>
           </Card>
-          <Notice icon="lock">Payments are processed securely by Stripe. Card details never touch Karing4Life’s servers.</Notice>
+          <Notice icon="lock">Online payments open at launch. You can review prices here before checkout becomes available.</Notice>
         </div>
       </div>
       <Checkout open={!!checkout} onClose={() => setCheckout(null)} items={checkout?.items || []} title={checkout?.title} portal={checkout?.portal} />
