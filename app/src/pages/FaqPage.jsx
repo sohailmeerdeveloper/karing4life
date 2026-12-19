@@ -1,9 +1,11 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useState } from 'react';
 import { useTitle } from '../lib/hooks.js';
 import { Icon } from '../components/bits.jsx';
 import './extra.css';
 
-const FAQ = {
+const getFaq = (settings) => ({
   general: ['help', 'General', [
     ['What is Karing4Life?', 'Karing4Life connects New York families with nurses, caregivers and agencies across all 16 regions of the state. Families post what they need, caregivers reply directly, and we never take a cut of anyone’s rate.'],
     ['Is Karing4Life an agency?', 'No. We are a connector only. We don’t employ caregivers, set rates or supervise care. Families and caregivers agree on the work directly.'],
@@ -11,19 +13,19 @@ const FAQ = {
     ['Do you store medical records?', 'No. Karing4Life never stores patient medical data. Please keep health details out of posts and share only what’s needed in private messages.'],
   ]],
   families: ['heart', 'Families', [
-    ['How much does it cost?', 'Nothing. Posting a request, searching and messaging are free. Each request includes 10 free contacts, and caregivers who message you first never count against them.'],
-    ['How often can I post?', 'One free care request every 14 days. You can edit it while it’s open; several edits send it for a quick review to keep things fair.'],
-    ['What if I need to contact more than 10 caregivers?', 'You can add 10 more contacts for $8.99 on that request. This limit helps keep recruiters off the platform.'],
+    ['How much does it cost?', `Nothing. Posting a request, searching and messaging are free. Each request includes ${settings.free_contacts_per_post} free contacts, and caregivers who message you first never count against them.`],
+    ['How often can I post?', `One free care request every ${settings.family_post_cooldown_days} days. You can edit it while it’s open; ${settings.post_edit_flag_after} edits send it for a quick review to keep things fair.`],
+    [`What if I need to contact more than ${settings.free_contacts_per_post} caregivers?`, `You can add ${settings.contact_pack_size} more contacts for ${money(settings.contact_pack_price)} on that request. This limit helps keep recruiters off the platform.`],
     ['Is my address shown?', 'Never. Only your town and region appear. Share your phone number or address only when you’re ready.'],
   ]],
   caregivers: ['steth', 'Caregivers', [
-    ['How does the free trial work?', 'Your 14-day trial starts automatically at caregiver signup. No code is needed. It covers every region you choose. After that, Region Access is $8.99 a month per region. Cancel any region anytime.'],
+    ['How does the free trial work?', `Your ${settings.caregiver_trial_days}-day trial starts automatically at caregiver signup. No code is needed. It covers every region you choose. After that, Region Access is ${money(settings.caregiver_region_price)} a month per region. Cancel any region anytime.`],
     ['What do Available and Fill-in mean?', 'Available means you’re open for regular work. Fill-in means you take shifts or a few days. Families can message you either way.'],
     ['How do I get verified?', 'Upload a government ID (or a library card), plus your license if you’re licensed, or 2–3 references if you’re not. Our team reviews every document by hand.'],
     ['Do families pay to receive my messages?', 'No. When you reach out to a family, the conversation is always free for them.'],
   ]],
   agencies: ['building', 'Agencies', [
-    ['What does Agency Access include?', 'For $49.99 a month per region: unlimited job posts, caregiver search and messaging in that region, plus a company profile with your logo.'],
+    ['What does Agency Access include?', `For ${money(settings.agency_region_price)} a month per region: unlimited job posts, caregiver search and messaging in that region, plus a company profile with your logo.`],
     ['Can agencies see family requests?', 'No. Family requests are visible only to caregivers, so families aren’t contacted by recruiters.'],
     ['How are agencies verified?', 'We check your EIN, website and business contact, and review an EIN letter or business registration.'],
   ]],
@@ -32,9 +34,10 @@ const FAQ = {
     ['Can I block someone?', 'Yes. Block anyone from the conversation screen and neither of you can message the other until you unblock.'],
     ['How do I delete my account?', 'Go to Settings in your portal and choose Delete account, or email info@karing4life.com.'],
   ]],
-};
+});
 
 export default function FaqPage() {
+  const FAQ = getFaq(useSettings());
   useTitle('FAQ · Karing4Life');
   const [cat, setCat] = useState('general');
   const [open, setOpen] = useState(0);

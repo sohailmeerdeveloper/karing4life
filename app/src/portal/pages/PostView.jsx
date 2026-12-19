@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, q, errText } from '../../lib/supabase.js';
@@ -11,6 +12,7 @@ import { loadMembers, memberName, ReportModal } from './Messages.jsx';
 import StartChat from '../StartChat.jsx';
 
 export default function PostView() {
+  const settings = useSettings();
   const { id } = useParams();
   const { me, role, base } = usePortal();
   const navigate = useNavigate();
@@ -120,13 +122,13 @@ export default function PostView() {
               <div className="flex between" style={{ marginBottom: 8 }}><strong style={{ fontSize: 26 }}>{Math.max(0, quota.free_limit + quota.extra - quota.used)}</strong><span className="small muted">left of {quota.free_limit + quota.extra}</span></div>
               <Progress value={quota.used} max={quota.free_limit + quota.extra} tone={quota.free_limit + quota.extra - quota.used <= 2 ? 'warn' : ''} />
               <p className="small muted" style={{ margin: '12px 0' }}>Reaching out to a caregiver uses one contact. Caregivers who message you first are always free.</p>
-              <Btn variant="soft" icon="plus" block to={base + '/billing?post=' + p.id}>Add 10 contacts</Btn>
+              <Btn variant="soft" icon="plus" block to={base + '/billing?post=' + p.id}>Add {settings.contact_pack_size} contacts</Btn>
             </Card>
           )}
           {own && !isAgency && p.status === 'open' && (
             <Card title="Time left" icon="hourglass">
               <p><strong>{daysLeft(p.expires_at)} days</strong> until this request closes on {fmtDate(p.expires_at)}.</p>
-              <p className="small muted" style={{ marginTop: 8 }}>You can post one free request every 14 days.</p>
+              <p className="small muted" style={{ marginTop: 8 }}>You can post one free request every {settings.family_post_cooldown_days} days.</p>
             </Card>
           )}
           <Card title="Safety tips" icon="shield">

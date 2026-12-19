@@ -1,3 +1,5 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTitle, useQuery, useMedia, REDUCED } from '../lib/hooks.js';
 import { CtaBand, RegionOptions, Icon } from '../components/bits.jsx';
@@ -42,6 +44,7 @@ function Check({ checked, indeterminate, onChange, children, ...rest }) {
 }
 
 function Card({ r }) {
+  const settings = useSettings();
   const reg = R[r.region];
   return (
     <article className="req-card">
@@ -60,12 +63,13 @@ function Card({ r }) {
         <div className="rc-field"><div className="k"><Icon name="hourglass" />Duration</div><div className="v">{r.duration}</div></div>
         <div className="rc-field"><div className="k"><Icon name="clock" />Hours</div><div className="v">{r.hours ? r.hours + ' hrs / wk' : r.sched.livein ? 'Live-in' : 'To discuss'}</div></div>
       </div>
-      <div className="rc-foot"><span className="rc-note">$8.99/mo · cancel anytime · chosen regions free for 14 days</span><a className="btn btn-accent btn-sm" href={'/membership?region=' + reg.key}><Icon name="unlock" />Unlock {reg.name} · $8.99/mo</a></div>
+      <div className="rc-foot"><span className="rc-note">{money(settings.caregiver_region_price)}/mo · cancel anytime · chosen regions free for {settings.caregiver_trial_days} days</span><a className="btn btn-accent btn-sm" href={'/membership?region=' + reg.key}><Icon name="unlock" />Unlock {reg.name} · {money(settings.caregiver_region_price)}/mo</a></div>
     </article>
   );
 }
 
 export default function RequestsPage() {
+  const settings = useSettings();
   useTitle('Care requests · Karing4Life');
   const params = useQuery();
   const [f, setF] = useState(EMPTY);
@@ -238,16 +242,16 @@ export default function RequestsPage() {
             </div>
             <div className="notice" style={{ marginTop: 24 }}>
               <Icon name="info" />
-              <p><strong>Titles and descriptions are blurred</strong> until you unlock that region for $8.99 a month. New caregivers get their chosen regions free for 14 days.</p>
+              <p><strong>Titles and descriptions are blurred</strong> until you unlock that region for {money(settings.caregiver_region_price)} a month. New caregivers get their chosen regions free for {settings.caregiver_trial_days} days.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
     <CtaBand id="cta-req" title="Read every request" accent="in your region."
-      text="Unlock the regions you work in for $8.99 a month each, or try all 16 free for 14 days."
+      text={`Unlock the regions you work in for ${money(settings.caregiver_region_price)} a month each, or try all 16 free for ${settings.caregiver_trial_days} days.`}
       tiles={[
-        { href: '/membership', icon: 'map', label: 'Choose your regions', tone: 'accent', sub: 'Pick the regions you work in. $8.99 a month each, 14 days free.' },
+        { href: '/membership', icon: 'map', label: 'Choose your regions', tone: 'accent', sub: `Pick the regions you work in. ${money(settings.caregiver_region_price)} a month each, ${settings.caregiver_trial_days} days free.` },
         { href: '/join?role=caregiver', icon: 'user-plus', label: 'Create your caregiver profile', tone: 'light', sub: 'Build your profile, get verified and reply to families.' },
       ]} />
     </>

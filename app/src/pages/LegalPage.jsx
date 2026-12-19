@@ -1,3 +1,4 @@
+import { useSettings } from '../lib/settings.jsx';
 import { useLocation } from 'react-router-dom';
 import { useTitle } from '../lib/hooks.js';
 import { Icon } from '../components/bits.jsx';
@@ -5,13 +6,13 @@ import './extra.css';
 
 /* Plain-language summaries. The client's lawyer supplies the final wording before launch
    (proposal §7); replace the DOCS text below when it arrives. */
-const DOCS = {
+const getDocs = (settings) => ({
   terms: ['Terms of Service', [
     ['What Karing4Life is', ['Karing4Life is an online marketplace that connects families, nurses, caregivers and agencies in New York State. We are a connector only: we are not an employer, staffing agency or home care provider, and we do not supervise or guarantee any care.']],
     ['Your account', ['You must be 18 or older and give accurate information. Keep your password private; you are responsible for activity on your account. One person or business per account.']],
-    ['Using the site fairly', ['Families may post one free care request every 14 days and contact up to 10 caregivers per request, with optional paid contact packs.', 'Don’t post false information, recruit for other services while posing as a family or caregiver, harass anyone, or share someone else’s private information.', 'We may hide posts, limit features or suspend accounts that break these rules.']],
+    ['Using the site fairly', [`Families may post one free care request every ${settings.family_post_cooldown_days} days and contact up to ${settings.free_contacts_per_post} caregivers per request, with optional paid contact packs.`, 'Don’t post false information, recruit for other services while posing as a family or caregiver, harass anyone, or share someone else’s private information.', 'We may hide posts, limit features or suspend accounts that break these rules.']],
     ['Hiring and payment for care', ['Families and caregivers agree on schedules, rates and terms directly. Karing4Life is not a party to those agreements and does not handle wages, taxes or insurance for care work.']],
-    ['Subscriptions', ['Caregiver Region Access and Agency Access are billed monthly per region through Stripe. Caregivers receive a 14-day free trial. You can cancel any region at any time; access continues until the end of the paid period.']],
+    ['Subscriptions', [`Caregiver Region Access and Agency Access are billed monthly per region through Stripe. Caregivers receive a ${settings.caregiver_trial_days}-day free trial. You can cancel any region at any time; access continues until the end of the paid period.`]],
     ['Verification', ['We review uploaded documents by hand, but verification is not a background check or a guarantee. Always interview, check references and use your own judgment.']],
     ['Liability', ['Karing4Life is provided “as is”. To the extent allowed by law, we are not liable for the conduct of members or for any care provided or received through connections made on the site.']],
     ['Changes', ['We may update these terms. If changes are significant we’ll let you know by email or in your portal.']],
@@ -27,14 +28,15 @@ const DOCS = {
   ]],
   refunds: ['Refund Policy', [
     ['Subscriptions', ['Region subscriptions renew monthly. You can cancel anytime; you keep access until the end of the period you paid for. We don’t offer partial refunds for unused days, except where required by law.']],
-    ['Free trial', ['Caregivers aren’t charged during the 14-day trial. If you don’t subscribe, nothing is charged.']],
+    ['Free trial', [`Caregivers aren’t charged during the ${settings.caregiver_trial_days}-day trial. If you don’t subscribe, nothing is charged.`]],
     ['Contact packs', ['Contact packs are one-time purchases. Unused contacts can be refunded within 7 days of purchase if none of them were used.']],
     ['Billing mistakes', ['If you were charged in error or twice, email info@karing4life.com within 30 days and we’ll make it right.']],
     ['How refunds are paid', ['Approved refunds go back to the original card through Stripe, usually within 5–10 business days.']],
   ]],
-};
+});
 
 export default function LegalPage() {
+  const DOCS = getDocs(useSettings());
   const key = useLocation().pathname.replace('/', '');
   const [title, sections] = DOCS[key] || DOCS.terms;
   useTitle(title + ' · Karing4Life');

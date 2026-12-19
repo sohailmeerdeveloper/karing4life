@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
@@ -14,6 +15,7 @@ import StartChat from '../StartChat.jsx';
 import { swReady } from '../nav.js';
 
 export default function FamilyHome() {
+  const settings = useSettings();
   const { profile, extra } = useAuth();
   const { me, role, base, counts, price } = usePortal();
   const isSw = role === 'socialworker';
@@ -61,7 +63,7 @@ export default function FamilyHome() {
 
       <div className="stats">
         <Stat icon="list" label="Open requests" value={loading ? '…' : data.posts.filter((p) => p.status === 'open' && new Date(p.expires_at) > new Date()).length} to={base + '/requests'} />
-        <Stat icon="users" label="Contacts left" value={loading ? '…' : data.active ? left : '—'} hint={data?.active ? 'on your open request' : 'Post a request to get 10'} tone="sand" tip="Each request includes 10 free contacts. Caregivers who message you first are always free." />
+        <Stat icon="users" label="Contacts left" value={loading ? '…' : data.active ? left : '—'} hint={data?.active ? 'on your open request' : `Post a request to get ${settings.free_contacts_per_post}`} tone="sand" tip={`Each request includes ${settings.free_contacts_per_post} free contacts. Caregivers who message you first are always free.`} />
         <Stat icon="msg" label="Unread conversations" value={counts.messages} tone="ok" to={base + '/messages'} />
         <Stat icon="bookmark" label="Saved caregivers" value={loading ? '…' : data.saved} tone="ink" to={base + '/saved'} />
       </div>

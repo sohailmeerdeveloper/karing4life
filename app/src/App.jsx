@@ -1,3 +1,5 @@
+import { money } from './data/data.js';
+import { SettingsProvider, useSettings } from './lib/settings.jsx';
 import { createElement, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Toasts } from './lib/toast.jsx';
@@ -37,15 +39,15 @@ const PAGES = Object.fromEntries(Object.entries(LOAD).map(([k, f]) => [k, lazy(f
 
 // Search and share descriptions, one per page (the tab title comes from each page's useTitle).
 const SITE = 'https://www.karing4life.com';
-const DESCRIPTION = {
+const getDescriptions = (settings) => ({
   '/': 'Karing4Life connects New York families with verified nurses and caregivers. Families post care requests for free, caregivers reply directly, and agencies recruit in the regions they serve.',
-  '/families': 'Find a verified nurse or caregiver in New York for free. Post one care request, hear from caregivers in your region and message up to 10 of them.',
-  '/caregivers': 'Nurses and caregivers: build a profile, see family care requests in the New York regions you work in, and reply directly. 14 days free, then $8.99 a month per region.',
-  '/agencies': 'Agencies and facilities: post unlimited jobs and recruit verified caregivers across New York for $49.99 a month per region.',
+  '/families': `Find a verified nurse or caregiver in New York for free. Post one care request, hear from caregivers in your region and message up to ${settings.free_contacts_per_post} of them.`,
+  '/caregivers': `Nurses and caregivers: build a profile, see family care requests in the New York regions you work in, and reply directly. ${settings.caregiver_trial_days} days free, then ${money(settings.caregiver_region_price)} a month per region.`,
+  '/agencies': `Agencies and facilities: post unlimited jobs and recruit verified caregivers across New York for ${money(settings.agency_region_price)} a month per region.`,
   '/how': 'How Karing4Life works for families, caregivers and agencies: post, reply and message privately, with no agency in the middle.',
   '/requests': 'Browse open family care requests across New York by care type, region and schedule. Unlock a region to read the details and reply.',
-  '/membership': 'Caregiver Region Access: $8.99 a month per New York region, billed together, with a 14-day free trial in every region.',
-  '/pricing': 'Simple pricing: free for families, $8.99 a month per region for caregivers and nurses, $49.99 a month per region for agencies.',
+  '/membership': `Caregiver Region Access: ${money(settings.caregiver_region_price)} a month per New York region, billed together, with a ${settings.caregiver_trial_days}-day free trial in every region.`,
+  '/pricing': `Simple pricing: free for families, ${money(settings.caregiver_region_price)} a month per region for caregivers and nurses, ${money(settings.agency_region_price)} a month per region for agencies.`,
   '/kommunity': 'Kommunity Korner: New York families pass on unused care supplies and equipment for free.',
   '/about': 'Why Karing4Life exists: a direct, fair way for New York families and caregivers to find each other.',
   '/contact': 'Questions about care, joining as a caregiver or Agency Access? Write to the Karing4Life team; a person replies within one business day.',
@@ -55,13 +57,15 @@ const DESCRIPTION = {
   '/terms': 'Karing4Life Terms of Service, in plain language.',
   '/privacy': 'Karing4Life Privacy Policy: what we collect, how we use it and who can see what.',
   '/refunds': 'Karing4Life Refund Policy for region subscriptions and contact packs.',
-};
+});
 
 /** Runs after the (lazy) page has rendered: scroll-in animations for `.reveal`, plus the
     page's canonical URL and search/share tags. Unknown addresses are marked noindex. */
 function Page({ children, notFound }) {
+  const descriptions = getDescriptions(useSettings());
   const { pathname, search } = useLocation();
   useReveal(pathname + search);
+  const d = descriptions[pathname.replace(/\/$/, '') || '/'] || descriptions['/'];
   useEffect(() => {
     let l = document.querySelector('link[rel=canonical]');
     if (notFound) {
@@ -74,12 +78,11 @@ function Page({ children, notFound }) {
     // one canonical URL per page (no query string), so search engines don't see duplicates
     if (!l) { l = document.createElement('link'); l.rel = 'canonical'; document.head.appendChild(l); }
     l.href = SITE + pathname;
-    const d = DESCRIPTION[pathname.replace(/\/$/, '') || '/'] || DESCRIPTION['/'];
     setMeta('name', 'description', d);
     setMeta('property', 'og:description', d);
     setMeta('name', 'twitter:description', d);
     setMeta('property', 'og:url', SITE + pathname);
-  }, [pathname, notFound]);
+  }, [pathname, notFound, d]);
   return <div className="page active">{children}</div>;
 }
 
@@ -152,9 +155,9 @@ function Layout() {
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<Boot inline />}>
           <Routes>
-            <Route path="/" element={<Page><HomePage /></Page>} />
+              <Route path="/" element={<Page><HomePage /></Page>} />
             {Object.keys(PAGES).map((k) => <Route key={k} path={'/' + k} element={<Page>{createElement(PAGES[k])}</Page>} />)}
-            <Route path="*" element={<Page notFound><NotFound /></Page>} />
+              <Route path="*" element={<Page notFound><NotFound /></Page>} />
           </Routes>
         </Suspense>
       </main>
@@ -168,12 +171,14 @@ function Layout() {
 export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/portal/*" element={<><Sprite /><Suspense fallback={<Boot />}><PortalApp /></Suspense><Toasts /></>} />
-          <Route path="*" element={<Layout />} />
-        </Routes>
-      </AuthProvider>
+      <SettingsProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/portal/*" element={<><Sprite /><Suspense fallback={<Boot />}><PortalApp /></Suspense><Toasts /></>} />
+            <Route path="*" element={<Layout />} />
+          </Routes>
+        </AuthProvider>
+      </SettingsProvider>
     </BrowserRouter>
   );
 }

@@ -1,3 +1,5 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useState } from 'react';
 import { REGIONS, R, REQUESTS } from '../data/data.js';
 import { Icon } from './Icon.jsx';
@@ -6,6 +8,7 @@ import RegionMap from './RegionMap.jsx';
 const nCounties = (r) => r.counties.length + (r.counties.length === 1 ? ' county' : ' counties');
 
 function Panel({ r, onPick }) {
+  const settings = useSettings();
   if (!r) {
     return (
       <aside className="region-panel" aria-live="polite" aria-label="Region details">
@@ -20,7 +23,7 @@ function Panel({ r, onPick }) {
           <div className="rp-counties">{['suffolk', 'brooklyn', 'hudson-valley', 'finger-lakes'].map((k) => <button key={k} className="rl-chip" type="button" onClick={() => onPick(k)}>{R[k].name}</button>)}</div>
           <div className="rp-spacer" />
           <div className="rp-actions"><a className="btn btn-accent btn-block" href="/join?role=family"><Icon name="heart" />Find care</a><a className="btn btn-ghost btn-block" href="/membership"><Icon name="steth" />Work in a region</a></div>
-          <div className="rp-price"><div>Families<strong>Free</strong></div><div>Caregivers<strong>$8.99 / region</strong></div></div>
+          <div className="rp-price"><div>Families<strong>Free</strong></div><div>Caregivers<strong>{money(settings.caregiver_region_price)} / region</strong></div></div>
         </div>
       </aside>
     );
@@ -43,7 +46,7 @@ function Panel({ r, onPick }) {
         </div>
         <div className="rp-spacer" />
         <div className="rp-actions"><a className="btn btn-accent btn-block" href={'/join?role=family&region=' + r.key}><Icon name="heart" />Find care here</a><a className="btn btn-ghost btn-block" href={'/membership?region=' + r.key}><Icon name="steth" />Work in this region</a></div>
-        <div className="rp-price"><div>Families<strong>Free, always</strong></div><div>Caregivers<strong>$8.99 / mo</strong></div></div>
+        <div className="rp-price"><div>Families<strong>Free, always</strong></div><div>Caregivers<strong>{money(settings.caregiver_region_price)} / mo</strong></div></div>
       </div>
     </aside>
   );

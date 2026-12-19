@@ -1,3 +1,4 @@
+import { useSettings } from '../lib/settings.jsx';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -18,7 +19,7 @@ export function PortalProvider({ role, children }) {
   const { user, roles } = useAuth();
   const me = user?.id;
   const [counts, setCounts] = useState({ messages: 0, notifications: 0, queue: 0, reports: 0, flagged: 0 });
-  const [settings, setSettings] = useState({});
+  const settings = useSettings();
 
   const refreshCounts = useCallback(async () => {
     if (!me) return;
@@ -53,11 +54,6 @@ export function PortalProvider({ role, children }) {
 
   const [catV, setTick] = useState(0);
   useEffect(() => { const off = onCatalog(() => setTick((t) => t + 1)); syncCatalog(); return off; }, []);
-  useEffect(() => {
-    supabase.from('app_settings').select('key,value').then(({ data }) => {
-      if (data) setSettings(Object.fromEntries(data.map((r) => [r.key, Number(r.value)])));
-    });
-  }, []);
 
   // live badge updates
   useEffect(() => {

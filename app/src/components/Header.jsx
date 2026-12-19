@@ -1,3 +1,5 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Icon, LogoImg } from './bits.jsx';
@@ -6,7 +8,7 @@ import { useAuth } from '../lib/auth.jsx';
 
 const NAV_OF = { how: 'how', requests: 'caregivers', families: 'families', caregivers: 'caregivers', membership: 'caregivers', agencies: 'agencies', about: 'about', contact: 'contact', kommunity: 'kommunity' };
 
-const MENUS = [
+const getMenus = (settings) => [
   { key: 'families', label: 'Families', id: 'dd-fam', links: [
     ['/families', 'heart', 'For families', 'Free, always. Find care for someone you love.'],
     ['/join?role=family', 'pen', 'Post a care request', 'About a minute. Caregivers in your region reply.'],
@@ -15,11 +17,11 @@ const MENUS = [
   { key: 'caregivers', label: 'Caregivers', id: 'dd-cg', links: [
     ['/caregivers', 'steth', 'For caregivers & nurses', 'Your profile, your rates, your schedule.'],
     ['/requests', 'search', 'Browse care requests', 'See what families need, region by region.'],
-    ['/membership', 'map', 'Membership & regions', '$8.99 a month per region. Cancel anytime.'],
-  ], foot: ['sparkle', '14-day free trial with every region'] },
+    ['/membership', 'map', 'Membership & regions', `${money(settings.caregiver_region_price)} a month per region. Cancel anytime.`],
+  ], foot: ['sparkle', `${settings.caregiver_trial_days}-day free trial with every region`] },
   { key: 'agencies', label: 'Agencies', id: 'dd-ag', links: [
     ['/agencies', 'building', 'For agencies & facilities', 'Recruit verified caregivers across New York.'],
-    ['/agencies?s=pricing', 'tag', 'Agency Access pricing', '$49.99 a month per region.'],
+    ['/agencies?s=pricing', 'tag', 'Agency Access pricing', `${money(settings.agency_region_price)} a month per region.`],
     ['/join?role=agency', 'user-plus', 'Create an agency profile', 'EIN, website and business contact.'],
   ] },
 ];
@@ -60,6 +62,8 @@ function Dropdown({ menu, active, open, setOpen }) {
 }
 
 export function Header({ onOpenMenu, menuOpen }) {
+  const settings = useSettings();
+  const MENUS = getMenus(useSettings());
   const { pathname } = useLocation();
   const page = pathname.replace(/^\//, '') || 'home';
   const scrolled = useScrolled();
@@ -85,7 +89,7 @@ export function Header({ onOpenMenu, menuOpen }) {
           </div>
           <div className="u-right">
             <span>Always free for families</span>
-            <a href="/membership">Caregivers: 14-day free trial</a>
+            <a href="/membership">Caregivers: {settings.caregiver_trial_days}-day free trial</a>
           </div>
         </div>
       </div>

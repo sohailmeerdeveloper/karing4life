@@ -1,3 +1,5 @@
+import { money } from '../../data/data.js';
+import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
@@ -40,6 +42,7 @@ function SwUpload({ credential }) {
 }
 
 export default function Onboarding() {
+  const settings = useSettings();
   const { profile, extra, refresh } = useAuth();
   const { me, role, base } = usePortal();
   const navigate = useNavigate();
@@ -123,7 +126,7 @@ export default function Onboarding() {
           {i === 0 && <AboutFields v={cg} set={(p) => setCg((x) => ({ ...x, ...p }))} />}
           {i === 1 && <CareFields v={cg} set={(p) => setCg((x) => ({ ...x, ...p }))} />}
           {i === 2 && <><p className="muted small" style={{ marginBottom: 14 }}>When can you work? Tap a time of day, then pick the days.</p><ScheduleFields v={cg} set={(p) => setCg((x) => ({ ...x, ...p }))} /></>}
-          {i === 3 && <><Notice tone="ok" icon="sparkle">Your <strong>14-day free trial</strong> starts at signup and covers every region you pick. After that it’s $8.99 a month per region, and you choose which to keep.</Notice><div style={{ marginTop: 16 }}><RegionPicker value={cg.service_regions || []} onChange={(r) => setCg((x) => ({ ...x, service_regions: r }))} onAddress={fromAddress} note="Tip: search your home address and we’ll add your region for you." /></div></>}
+          {i === 3 && <><Notice tone="ok" icon="sparkle">Your <strong>{settings.caregiver_trial_days}-day free trial</strong> starts at signup and covers every region you pick. After that it’s {money(settings.caregiver_region_price)} a month per region, and you choose which to keep.</Notice><div style={{ marginTop: 16 }}><RegionPicker value={cg.service_regions || []} onChange={(r) => setCg((x) => ({ ...x, service_regions: r }))} onAddress={fromAddress} note="Tip: search your home address and we’ll add your region for you." /></div></>}
           {i === 4 && (
             <div className="stack-sm">
               <p className="muted">Verified caregivers get a badge and appear first in family searches. Upload a government ID (or library card) and {/RN|LPN|CNA|HHA|Therap/.test(cg.credential || '') ? 'a copy of your license' : '2–3 references'}.</p>
@@ -180,14 +183,14 @@ export default function Onboarding() {
           {i === 1 && <SwUpload credential={sw.credential} />}
           {i === 2 && (
             <div className="stack-sm">
-              <p className="muted">You’re ready. Post a care request for a family you’re helping (free, one every 14 days), or start searching for caregivers.</p>
+              <p className="muted">You’re ready. Post a care request for a family you’re helping (free, one every {settings.family_post_cooldown_days} days), or start searching for caregivers.</p>
               <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : '')); }}>Find caregivers</Btn></div>
             </div>
           )}
         </>)}
         {role === 'agency' && (<>
           {i === 0 && <CompanyFields v={ag} set={(p) => setAg((x) => ({ ...x, ...p }))} />}
-          {i === 1 && <div className="stack-sm"><p className="muted">Search your office address to set your home region, then choose the regions you recruit in. Agency Access is $49.99 a month per region.</p>
+          {i === 1 && <div className="stack-sm"><p className="muted">Search your office address to set your home region, then choose the regions you recruit in. Agency Access is {money(settings.agency_region_price)} a month per region.</p>
             <div className="onb-map"><RegionMap mode="single" search value={home?.region || null} onChange={(k) => setHome((h) => ({ ...h, region: k }))} onAddress={fromAddress} /></div>
             {home?.region && <Notice tone="ok" icon="map">Home region: <strong>{R[home.region]?.name}</strong>{home.town ? ` (${home.town})` : ''}.</Notice>}
             <div><Btn variant="ghost" icon="map" to={base + '/regions'}>Choose the regions you recruit in</Btn></div></div>}

@@ -1,7 +1,8 @@
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useState } from 'react';
 import { useTitle, useQuery, store, REDUCED } from '../lib/hooks.js';
 import { CtaBand, Icon } from '../components/bits.jsx';
-import { GROUPS, REGIONS, R, PRICE_CG, money } from '../data/data.js';
+import { GROUPS, REGIONS, R, money } from '../data/data.js';
 import { toast } from '../lib/toast.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
@@ -9,6 +10,7 @@ import { PRELAUNCH } from '../lib/config.js';
 import { openPrelaunch } from '../lib/prelaunch.js';
 
 function MemPicker() {
+  const settings = useSettings();
   const params = useQuery();
   const [sel, setSel] = useState(() => (store('k4l-regions') || []).filter((k) => R[k]));
   const navigate = useNavigate();
@@ -30,7 +32,7 @@ function MemPicker() {
     }
   }, [params.region]);
   const toggle = (k, on) => setSel((s) => { const has = s.includes(k); if (on == null) on = !has; return on ? (has ? s : [...s, k]) : s.filter((x) => x !== k); });
-  const n = sel.length, total = n * PRICE_CG;
+  const n = sel.length, total = n * settings.caregiver_region_price;
   return (
     <div className="mem-layout">
       <div className="mem-regions">
@@ -44,7 +46,7 @@ function MemPicker() {
                   const on = sel.includes(r.key);
                   return (
                     <article className={'mem-card' + (on ? ' on' : '')} key={r.key} id={'mem-' + r.key}>
-                      <div className="mc-top"><div><h3>{r.name.replace(/ Region$/, '')} Region Access</h3><div className="mc-counties">{r.countyChips.join(', ')}</div></div><div className="mc-price">$8.99 <small>/ mo</small></div></div>
+                      <div className="mc-top"><div><h3>{r.name.replace(/ Region$/, '')} Region Access</h3><div className="mc-counties">{r.countyChips.join(', ')}</div></div><div className="mc-price">{money(settings.caregiver_region_price)} <small>/ mo</small></div></div>
                       <p>Open and reply to every family care request posted in the {r.name} region. Cancel anytime, and add more regions whenever you like.</p>
                       <button className="mem-toggle" type="button" aria-pressed={on} onClick={() => toggle(r.key)}><Icon name={on ? 'check' : 'plus'} /><span>{on ? 'Added' : 'Add region'}</span><span className="sr-only">: {r.name}</span></button>
                     </article>
@@ -60,13 +62,13 @@ function MemPicker() {
           <div className="sum-head"><h3>Your regions</h3><span className="badge">{n} selected</span></div>
           <ul className="sum-list">
             {n ? REGIONS.filter((r) => sel.includes(r.key)).map((r) => (
-              <li key={r.key}><span>{r.name}</span><span className="sum-li-r"><span>$8.99</span><button type="button" aria-label={'Remove ' + r.name} onClick={() => toggle(r.key, false)}><Icon name="x" /></button></span></li>
+              <li key={r.key}><span>{r.name}</span><span className="sum-li-r"><span>{money(settings.caregiver_region_price)}</span><button type="button" aria-label={'Remove ' + r.name} onClick={() => toggle(r.key, false)}><Icon name="x" /></button></span></li>
             )) : <li className="sum-empty">No regions yet. Add the regions you work in.</li>}
           </ul>
-          <div className="sum-rows"><div><span>{n} × $8.99</span><span>{money(total)}</span></div><div><span>Billed</span><span>Monthly, in one charge</span></div></div>
+          <div className="sum-rows"><div><span>{n} × {money(settings.caregiver_region_price)}</span><span>{money(total)}</span></div><div><span>Billed</span><span>Monthly, in one charge</span></div></div>
           <div className="sum-total"><span>Monthly total</span><strong>{money(total)} <small>/ mo</small></strong></div>
-          <div className="sum-trial"><Icon name="sparkle" /><span>New caregivers get 14 days free in every region they choose. No code needed.</span></div>
-          <button className="btn btn-accent btn-block" style={{ marginTop: 16 }} type="button" onClick={startTrial}>{roles.includes('caregiver') ? 'Manage my regions' : 'Start 14-day free trial'}</button>
+          <div className="sum-trial"><Icon name="sparkle" /><span>New caregivers get {settings.caregiver_trial_days} days free in every region they choose. No code needed.</span></div>
+          <button className="btn btn-accent btn-block" style={{ marginTop: 16 }} type="button" onClick={startTrial}>{roles.includes('caregiver') ? 'Manage my regions' : `Start ${settings.caregiver_trial_days}-day free trial`}</button>
           <button className="btn btn-ghost btn-block btn-sm" style={{ marginTop: 8 }} type="button" onClick={() => setSel(n === REGIONS.length ? [] : REGIONS.map((r) => r.key))}>{n === REGIONS.length ? 'Clear all regions' : 'Add all 16 regions'}</button>
         </div>
       </aside>
@@ -75,6 +77,7 @@ function MemPicker() {
 }
 
 export default function MembershipPage() {
+  const settings = useSettings();
   useTitle('Caregiver Membership · Karing4Life');
   return (
     <>
@@ -98,12 +101,12 @@ export default function MembershipPage() {
           <div className="ph-text">
             <span className="eyebrow">Region Access</span>
             <h1>Caregiver <span className="serif">Membership.</span></h1>
-            <p className="lead">Region Access lets caregivers and nurses open family care requests and reply to families directly. Each New York region is $8.99 a month, cancel anytime. Add every region you work in, then check out once: your regions are billed together in one monthly charge.</p>
+            <p className="lead">Region Access lets caregivers and nurses open family care requests and reply to families directly. Each New York region is {money(settings.caregiver_region_price)} a month, cancel anytime. Add every region you work in, then check out once: your regions are billed together in one monthly charge.</p>
           </div>
           <div className="ph-aside">
             <div className="notice">
               <svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>
-              <p><strong>14 days free, no code needed.</strong> Your trial starts when you create a caregiver account and covers every region you choose.</p>
+              <p><strong>{settings.caregiver_trial_days} days free, no code needed.</strong> Your trial starts when you create a caregiver account and covers every region you choose.</p>
             </div>
           </div>
         </div>
@@ -128,15 +131,15 @@ export default function MembershipPage() {
               <div className="faq-a">Yes. Add more regions whenever you like. Your monthly charge updates to match, and you can cancel any region at any time.</div>
             </details>
             <details>
-              <summary>What happens after the 14-day trial?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">Subscribe to keep access for $8.99 a month per region. If you don’t subscribe, you won’t be charged.</div>
+              <summary>What happens after the {settings.caregiver_trial_days}-day trial?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
+              <div className="faq-a">Subscribe to keep access for {money(settings.caregiver_region_price)} a month per region. If you don’t subscribe, you won’t be charged.</div>
             </details>
           </div>
         </div>
       </div>
     </section>
     <CtaBand id="cta-mem" title="Not sure where to start?" accent="Try them all."
-      text="Try your chosen regions free for 14 days. Then keep only the ones you work in."
+      text={`Try your chosen regions free for ${settings.caregiver_trial_days} days. Then keep only the ones you work in.`}
       tiles={[
         { href: "/join?role=caregiver", icon: "user-plus", label: "Create your caregiver profile", tone: "accent", sub: "Build your profile, get verified and reply to families." },
         { href: "/requests", icon: "search", label: "Browse care requests", tone: "glass", sub: "See what families need, region by region." },

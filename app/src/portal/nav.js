@@ -47,7 +47,7 @@ export const NAV = {
     { to: 'messages', label: 'Messages', icon: 'msg', tab: 'Inbox', badge: 'messages', tip: 'Chats with caregivers' },
     { to: 'saved', label: 'Saved caregivers', icon: 'bookmark', tip: 'Your shortlist' },
     { to: 'company', label: 'Company profile', icon: 'building', tip: 'Your logo, details and description' },
-    { to: 'regions', label: 'Regions & plan', icon: 'map', tip: 'Regions you recruit in ($49.99 / region)' },
+    { to: 'regions', label: 'Regions & plan', icon: 'map', tip: 'Regions you recruit in' },
     { to: 'verification', label: 'Verification', icon: 'shieldCheck', tip: 'Business verification (EIN, website)' },
     { to: 'billing', label: 'Billing history', icon: 'receipt', tip: 'Invoices and payments' },
   ],

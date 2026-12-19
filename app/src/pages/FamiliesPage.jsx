@@ -1,7 +1,10 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useTitle } from '../lib/hooks.js';
 import { CtaBand } from '../components/bits.jsx';
 
 export default function FamiliesPage() {
+  const settings = useSettings();
   useTitle('For families · Karing4Life');
   return (
     <>
@@ -49,18 +52,18 @@ export default function FamiliesPage() {
           <div className="feature-grid cols-4">
             <div className="feature compact reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-cal" /></svg></span>
-              <h3>1 free request every 2 weeks</h3>
-              <p>Post a new care request every two weeks, always free.</p>
+              <h3>1 free request every {settings.family_post_cooldown_days} days</h3>
+              <p>Post a new care request every {settings.family_post_cooldown_days} days, always free.</p>
             </div>
             <div className="feature compact reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-users" /></svg></span>
-              <h3>10 caregivers per post</h3>
-              <p>Start free conversations with up to 10 caregivers on each request.</p>
+              <h3>{settings.free_contacts_per_post} caregivers per post</h3>
+              <p>Start free conversations with up to {settings.free_contacts_per_post} caregivers on each request.</p>
             </div>
             <div className="feature compact reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></span>
-              <h3>10 more for $8.99</h3>
-              <p>Want a wider search? Add 10 more contacts to that post, once.</p>
+              <h3>{settings.contact_pack_size} more for {money(settings.contact_pack_price)}</h3>
+              <p>Want a wider search? Add {settings.contact_pack_size} more contacts to that post, once.</p>
             </div>
             <div className="feature compact reveal">
               <span className="icon-circle sand"><svg className="i" aria-hidden="true"><use href="#i-msg" /></svg></span>
@@ -224,7 +227,7 @@ export default function FamiliesPage() {
           <div className="split-r faq reveal">
             <details>
               <summary>Is it really free?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">Yes. Posting, reading replies and messaging are free for families. The only optional extra is $8.99 to contact 10 more caregivers on a single post.</div>
+              <div className="faq-a">Yes. Posting, reading replies and messaging are free for families. The only optional extra is {money(settings.contact_pack_price)} to contact {settings.contact_pack_size} more caregivers on a single post.</div>
             </details>
             <details>
               <summary>Who can see my request?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>

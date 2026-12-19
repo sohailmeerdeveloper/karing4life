@@ -1,7 +1,10 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useTitle } from '../lib/hooks.js';
 import { CtaBand, RegionCloud } from '../components/bits.jsx';
 
 export default function AboutPage() {
+  const settings = useSettings();
   useTitle('About · Karing4Life');
   return (
     <>
@@ -177,7 +180,7 @@ export default function AboutPage() {
       </div>
     </section>
     <CtaBand id="cta-ab" title="Join" accent="Karing4Life."
-      text="Free for families. $8.99 a month per region for caregivers and nurses, $49.99 per region for agencies and facilities."
+      text={`Free for families. ${money(settings.caregiver_region_price)} a month per region for caregivers and nurses, ${money(settings.agency_region_price)} per region for agencies and facilities.`}
       tiles={[
         { href: "/join?role=family", icon: "pen", label: "Post a care request", tone: "light", sub: "Post a free care request in about a minute." },
         { href: "/join?role=caregiver", icon: "user-plus", label: "Create a caregiver or agency profile", tone: "accent", sub: "Build your profile, get verified and reply to families." },

@@ -1,3 +1,5 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, errText, isQuotaError } from '../lib/supabase.js';
@@ -13,6 +15,7 @@ import { isRequester } from './nav.js';
  *  agency → unlimited in their regions
  */
 export default function StartChat({ open, onClose, other, postId }) {
+  const settings = useSettings();
   const { me, role, base, refreshCounts } = usePortal();
   const navigate = useNavigate();
   const [text, setText] = useState('');
@@ -45,7 +48,7 @@ export default function StartChat({ open, onClose, other, postId }) {
 
   if (!other) return null;
   const qq = quota[post];
-  const left = qq ? qq.free_limit + qq.extra - qq.used : 10;
+  const left = qq ? qq.free_limit + qq.extra - qq.used : settings.free_contacts_per_post;
 
   const send = async () => {
     if (!text.trim()) { toast.error('Write a message first'); return; }
@@ -67,26 +70,26 @@ export default function StartChat({ open, onClose, other, postId }) {
       footer={<>
         <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
         {noPost ? <Btn variant="primary" icon="plus" to={base + '/requests/new'}>Post a request first</Btn>
-          : quotaHit ? <Btn variant="accent" icon="plus" to={base + '/billing?post=' + post}>Get 10 more contacts</Btn>
+          : quotaHit ? <Btn variant="accent" icon="plus" to={base + '/billing?post=' + post}>Get {settings.contact_pack_size} more contacts</Btn>
           : <Btn variant="success" icon="send" loading={busy} onClick={send}>Send message</Btn>}
       </>}>
       <div className="pf">
         <div className="flex"><Avatar name={other.name} url={other.avatar} /><div><strong>{other.name}</strong><div className="small muted">{other.sub}</div></div></div>
         {existing && <Notice icon="msg">You already have a conversation with {other.name.split(' ')[0]}. This message is added to it and doesn’t use a contact.</Notice>}
         {isRequester(role) && !existing && (noPost
-          ? <Notice tone="warn" icon="list">To reach out to caregivers, first post a care request. Each request includes 10 free contacts.</Notice>
+          ? <Notice tone="warn" icon="list">To reach out to caregivers, first post a care request. Each request includes {settings.free_contacts_per_post} free contacts.</Notice>
           : posts && (<>
-            <Field label="Which request is this about?" hint="Each request lets you contact 10 caregivers for free.">{(id) => (
+            <Field label="Which request is this about?" hint={`Each request lets you contact ${settings.free_contacts_per_post} caregivers for free.`}>{(id) => (
               <select id={id} className="psel" value={post} onChange={(e) => { setPost(e.target.value); setQuotaHit(false); }}>
                 {posts.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
             )}</Field>
             <div>
-              <div className="flex between small" style={{ marginBottom: 6 }}><strong>Contacts left on this request</strong><span className="money">{Math.max(0, left)} of {qq ? qq.free_limit + qq.extra : 10}</span></div>
-              <Progress value={qq ? qq.used : 0} max={qq ? qq.free_limit + qq.extra : 10} tone={left <= 2 ? 'warn' : ''} />
+              <div className="flex between small" style={{ marginBottom: 6 }}><strong>Contacts left on this request</strong><span className="money">{Math.max(0, left)} of {qq ? qq.free_limit + qq.extra : settings.free_contacts_per_post}</span></div>
+              <Progress value={qq ? qq.used : 0} max={qq ? qq.free_limit + qq.extra : settings.free_contacts_per_post} tone={left <= 2 ? 'warn' : ''} />
             </div>
           </>))}
-        {quotaHit && <Notice tone="danger" icon="alert">You’ve used all the contacts on this request. Add 10 more for $8.99, or wait for caregivers to message you (that’s always free).</Notice>}
+        {quotaHit && <Notice tone="danger" icon="alert">You’ve used all the contacts on this request. Add {settings.contact_pack_size} more for {money(settings.contact_pack_price)}, or wait for caregivers to message you (that’s always free).</Notice>}
         {!noPost && (
           <Field label="Your message">{(id) => <textarea id={id} className="pta" value={text} maxLength={4000} autoFocus onChange={(e) => setText(e.target.value)}
             placeholder={role === 'caregiver' ? 'Introduce yourself: experience, availability and why you’re a good fit.' : role === 'agency' ? 'Tell them about the role, schedule and pay.' : 'Say hello and describe what you need.'} />}</Field>

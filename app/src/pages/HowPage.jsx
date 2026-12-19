@@ -1,8 +1,11 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect } from 'react';
 import { useTitle, useQuery } from '../lib/hooks.js';
-import { AUDIENCE_TILES, CtaBand, Examples, HowSteps, HowToggle, setHow } from '../components/bits.jsx';
+import { AudienceCta, Examples, HowSteps, HowToggle, setHow } from '../components/bits.jsx';
 
 export default function HowPage() {
+  const settings = useSettings();
   useTitle('How it works · Karing4Life');
   const { aud } = useQuery();
   useEffect(() => { if (['families', 'caregivers', 'agencies'].includes(aud)) setHow('how', aud); }, [aud]);
@@ -33,9 +36,9 @@ export default function HowPage() {
                 <li><svg className="i" aria-hidden="true"><use href="#i-heart" /></svg><span><strong>Families:</strong> free, always</span></li>
                 <li>
                   <svg className="i" aria-hidden="true"><use href="#i-steth" /></svg>
-                  <span><strong>Caregivers &amp; nurses:</strong> $8.99 / month per region, after a 14-day trial</span>
+                  <span><strong>Caregivers &amp; nurses:</strong> {money(settings.caregiver_region_price)} / month per region, after a {settings.caregiver_trial_days}-day trial</span>
                 </li>
-                <li><svg className="i" aria-hidden="true"><use href="#i-building" /></svg><span><strong>Agencies &amp; facilities:</strong> $49.99 / month per region</span></li>
+                <li><svg className="i" aria-hidden="true"><use href="#i-building" /></svg><span><strong>Agencies &amp; facilities:</strong> {money(settings.agency_region_price)} / month per region</span></li>
               </ul>
             </div>
           </div>
@@ -66,27 +69,27 @@ export default function HowPage() {
           <div className="rule-list">
             <div className="rule reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-cal" /></svg></span>
-              <div><h3>One free request every 2 weeks</h3><p>Each family can post a new care request once every two weeks, at no cost.</p></div>
+              <div><h3>One free request every {settings.family_post_cooldown_days} days</h3><p>Each family can post a new care request once every {settings.family_post_cooldown_days} days, at no cost.</p></div>
               <span className="rule-val">Free</span>
             </div>
             <div className="rule reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-users" /></svg></span>
-              <div><h3>10 free contacts per post</h3><p>A family can start conversations with up to 10 caregivers for every request.</p></div>
-              <span className="rule-val">10 free</span>
+              <div><h3>{settings.free_contacts_per_post} free contacts per post</h3><p>A family can start conversations with up to {settings.free_contacts_per_post} caregivers for every request.</p></div>
+              <span className="rule-val">{settings.free_contacts_per_post} free</span>
             </div>
             <div className="rule reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></span>
               <div>
-                <h3>Need more? 10 more for $8.99</h3>
-                <p>If you'd like a wider circle, add another 10 contacts to that post for a one-time $8.99.</p>
+                <h3>Need more? {settings.contact_pack_size} more for {money(settings.contact_pack_price)}</h3>
+                <p>If you'd like a wider circle, add another {settings.contact_pack_size} contacts to that post for a one-time {money(settings.contact_pack_price)}.</p>
               </div>
-              <span className="rule-val">$8.99</span>
+              <span className="rule-val">{money(settings.contact_pack_price)}</span>
             </div>
             <div className="rule reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-msg" /></svg></span>
               <div>
                 <h3>Replies are always free</h3>
-                <p>When a caregiver or nurse messages a family, it never costs the family anything and never counts toward the 10.</p>
+                <p>When a caregiver or nurse messages a family, it never costs the family anything and never counts toward the {settings.free_contacts_per_post}.</p>
               </div>
               <span className="rule-val">Free</span>
             </div>
@@ -103,7 +106,7 @@ export default function HowPage() {
                 <h3>Region access</h3>
                 <p>Caregivers can see that a request exists in any region, but details stay blurred until they unlock that region.</p>
               </div>
-              <span className="rule-val">$8.99/mo</span>
+              <span className="rule-val">{money(settings.caregiver_region_price)}/mo</span>
             </div>
             <div className="rule reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-lock" /></svg></span>
@@ -216,7 +219,7 @@ export default function HowPage() {
           <div className="split-r faq reveal">
             <details>
               <summary>Do families ever pay?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">No. Posting, replying and messaging are free. The only optional cost is $8.99 if you want to contact 10 more caregivers on a single post, beyond the first 10.</div>
+              <div className="faq-a">No. Posting, replying and messaging are free. The only optional cost is {money(settings.contact_pack_price)} if you want to contact {settings.contact_pack_size} more caregivers on a single post, beyond the first {settings.free_contacts_per_post}.</div>
             </details>
             <details>
               <summary>Can a caregiver see my request before paying?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
@@ -228,7 +231,7 @@ export default function HowPage() {
             </details>
             <details>
               <summary>How does billing work for several regions?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">Each region is $8.99 a month for caregivers ($49.99 for agencies). Add as many as you like and they're billed together in one monthly charge. Cancel anytime.</div>
+              <div className="faq-a">Each region is {money(settings.caregiver_region_price)} a month for caregivers ({money(settings.agency_region_price)} for agencies). Add as many as you like and they're billed together in one monthly charge. Cancel anytime.</div>
             </details>
             <details>
               <summary>Does Karing4Life employ or place caregivers?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
@@ -238,9 +241,8 @@ export default function HowPage() {
         </div>
       </div>
     </section>
-    <CtaBand id="cta-how" title="Ready" accent="when you are."
-      text="Free for families. $8.99 a month per region for caregivers and nurses, $49.99 per region for agencies."
-      tiles={AUDIENCE_TILES} />
+    <AudienceCta id="cta-how" title="Ready" accent="when you are."
+      text={`Free for families. ${money(settings.caregiver_region_price)} a month per region for caregivers and nurses, ${money(settings.agency_region_price)} per region for agencies.`} />
     </>
   );
 }

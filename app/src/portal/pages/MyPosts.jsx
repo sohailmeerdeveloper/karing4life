@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
@@ -29,6 +30,7 @@ export function nextFreePost(posts, days = 14) {
 }
 
 export default function MyPosts() {
+  const settings = useSettings();
   const { me, role, base, price } = usePortal();
   const isAgency = role === 'agency';
   const kind = role;   // 'agency' | 'family' | 'socialworker' (posts.kind matches the portal)
@@ -75,10 +77,10 @@ export default function MyPosts() {
   return (
     <>
       <PageHead title={isAgency ? 'Job posts' : role === 'socialworker' ? 'Care requests' : 'My care requests'}
-        sub={isAgency ? 'Post as many jobs as you need in your subscribed regions. Caregivers there are notified.' : 'Post one free request every 14 days. Each one lets you contact 10 caregivers free.'}
-        help={isAgency ? 'Family requests are never visible to agencies.' : role === 'socialworker' ? 'Post for one family at a time. Leave out names, addresses and medical details: share those in private messages. Requests stay open for 14 days and can be edited while open.' : 'Requests stay open for 14 days. You can edit them while open; several edits send the post for a quick review.'}
+        sub={isAgency ? 'Post as many jobs as you need in your subscribed regions. Caregivers there are notified.' : `Post one free request every ${settings.family_post_cooldown_days} days. Each one lets you contact ${settings.free_contacts_per_post} caregivers free.`}
+        help={isAgency ? 'Family requests are never visible to agencies.' : role === 'socialworker' ? `Post for one family at a time. Leave out names, addresses and medical details: share those in private messages. Requests stay open for ${settings.family_post_cooldown_days} days and can be edited while open.` : `Requests stay open for ${settings.family_post_cooldown_days} days. You can edit them while open; ${settings.post_edit_flag_after} edits send the post for a quick review.`}
         actions={newBtn} />
-      {cooldown && <Notice icon="hourglass">Your next free request opens on <strong>{fmtDate(cooldown.toISOString(), { weekday: 'long', month: 'long', day: 'numeric' })}</strong>. {!posts.some((p) => p.kind !== 'agency' && nextFreePost([p], price('family_post_cooldown_days', 14))) && data?.logged?.[0] && <>Your last request (posted {fmtDate(data.logged[0].created_at, { month: 'long', day: 'numeric' })}) was deleted, and deleted requests still count toward the 14 days. </>}{cooldownHint(open.length > 0)}</Notice>}
+      {cooldown && <Notice icon="hourglass">Your next free request opens on <strong>{fmtDate(cooldown.toISOString(), { weekday: 'long', month: 'long', day: 'numeric' })}</strong>. {!posts.some((p) => p.kind !== 'agency' && nextFreePost([p], price('family_post_cooldown_days', 14))) && data?.logged?.[0] && <>Your last request (posted {fmtDate(data.logged[0].created_at, { month: 'long', day: 'numeric' })}) was deleted, and deleted requests still count toward the {settings.family_post_cooldown_days} days. </>}{cooldownHint(open.length > 0)}</Notice>}
       {noRegions && <Notice tone="warn" icon="map" action={<Btn size="sm" variant="accent" to={base + '/regions'}>Choose regions</Btn>}>Subscribe to at least one region to post jobs.</Notice>}
       <div style={{ margin: '16px 0' }}><Seg value={tab} onChange={setTab} tabs={[['open', 'Open', data ? open.length : null], ['past', isAgency ? 'Closed' : 'Closed & expired', data ? past.length : null]]} /></div>
       {loading ? <Skel h={170} n={2} />

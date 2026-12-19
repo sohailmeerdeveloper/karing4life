@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
@@ -28,6 +29,7 @@ export function PaymentTable({ rows }) {
 }
 
 export default function Billing() {
+  const settings = useSettings();
   const { extra } = useAuth();
   const { me, role, base, price } = usePortal();
   const [params] = useSearchParams();
@@ -57,7 +59,7 @@ export default function Billing() {
   return (
     <>
       <PageHead title={req ? 'Contacts & billing' : 'Billing'}
-        sub={role === 'socialworker' ? `Karing4Life is free for social workers. If you need to reach more than 10 caregivers on a request, add ${packSize} more for $${packPrice}.` : req ? `Karing4Life is free for families. If you need to reach more than 10 caregivers on a request, add ${packSize} more for $${packPrice}.` : role === 'agency' ? `Agency Access is $${each} a month per region, billed together.` : `Region Access is $${each} a month per region, after a 14-day free trial.`}
+        sub={role === 'socialworker' ? `Karing4Life is free for social workers. If you need to reach more than ${settings.free_contacts_per_post} caregivers on a request, add ${packSize} more for $${packPrice}.` : req ? `Karing4Life is free for families. If you need to reach more than ${settings.free_contacts_per_post} caregivers on a request, add ${packSize} more for $${packPrice}.` : role === 'agency' ? `Agency Access is $${each} a month per region, billed together.` : `Region Access is $${each} a month per region, after a ${settings.caregiver_trial_days}-day free trial.`}
         actions={!req && <Btn variant="ghost" icon="external" onClick={() => setCheckout({ portal: true })}>Manage payment method</Btn>} />
 
       {!req && (
@@ -75,10 +77,10 @@ export default function Billing() {
         <div className="stack">
           {req && (
             <Card title="Contacts per request" icon="users">
-              {loading ? <Skel h={60} n={2} /> : !data.posts.length ? <Empty icon="list" title="No requests yet" body="Each request comes with 10 free contacts." action={<Btn variant="accent" icon="plus" to={base + '/requests/new'}>Post a request</Btn>} /> : (
+              {loading ? <Skel h={60} n={2} /> : !data.posts.length ? <Empty icon="list" title="No requests yet" body={`Each request comes with ${settings.free_contacts_per_post} free contacts.`} action={<Btn variant="accent" icon="plus" to={base + '/requests/new'}>Post a request</Btn>} /> : (
                 <div className="stack-sm">{data.posts.map((p) => {
                   const qq = data.quotas[p.id];
-                  const total = qq ? qq.free_limit + qq.extra : 10, used = qq?.used || 0;
+                  const total = qq ? qq.free_limit + qq.extra : settings.free_contacts_per_post, used = qq?.used || 0;
                   const open = p.status === 'open' && new Date(p.expires_at) > new Date();
                   return (
                     <div key={p.id} className="doc-row" style={focusPost === p.id ? { borderColor: 'var(--olive)', boxShadow: '0 0 0 3px rgba(var(--olive-rgb),.12)' } : undefined}>
@@ -128,7 +130,7 @@ export default function Billing() {
                 <li>Caregivers who message you first never use a contact.</li>
               </>) : (<>
                 <li>${each} per region per month, all in one charge.</li>
-                {role === 'caregiver' && <li>14-day free trial in every region you choose.</li>}
+                {role === 'caregiver' && <li>{settings.caregiver_trial_days}-day free trial in every region you choose.</li>}
                 <li>Cancel any region anytime; access lasts until the period ends.</li>
                 <li>Receipts are emailed and listed here.</li>
               </>)}

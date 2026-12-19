@@ -1,8 +1,11 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect } from 'react';
 import { useTitle, useQuery, REDUCED } from '../lib/hooks.js';
 import { CtaBand } from '../components/bits.jsx';
 
 export default function AgenciesPage() {
+  const settings = useSettings();
   useTitle('For agencies & facilities · Karing4Life');
   const { s } = useQuery();
   useEffect(() => { if (s === 'pricing') setTimeout(() => document.getElementById('agency-pricing')?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }), 80); }, [s]);
@@ -28,7 +31,7 @@ export default function AgenciesPage() {
           <div className="ph-aside">
             <div className="price-card">
               <div className="pc-label">Agency Access</div>
-              <div className="pc-big" style={{ marginTop: '12px' }}>$49.99 <small>/ month per region</small></div>
+              <div className="pc-big" style={{ marginTop: '12px' }}>{money(settings.agency_region_price)} <small>/ month per region</small></div>
               <p className="pc-sub">Unlimited access in every region you choose. All regions billed together, cancel anytime.</p>
               <ul>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Unlimited job posts</li>
@@ -137,7 +140,7 @@ export default function AgenciesPage() {
         <div className="split center">
           <div className="split-l reveal">
             <span className="eyebrow">Pricing</span>
-            <h2 id="ag-price">$49.99 per region. <span className="serif">That's it.</span></h2>
+            <h2 id="ag-price">{money(settings.agency_region_price)} per region. <span className="serif">That's it.</span></h2>
             <p className="lead" style={{ marginTop: '16px' }}>Pick the regions you hire in. Every region is billed together in one monthly charge. No contracts, cancel anytime.</p>
           </div>
           <div className="split-r reveal">
@@ -145,7 +148,7 @@ export default function AgenciesPage() {
               <div className="rule">
                 <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-pin" /></svg></span>
                 <div><h3>One region</h3><p>For example, Hudson Valley.</p></div>
-                <span className="rule-val">$49.99 / mo</span>
+                <span className="rule-val">{money(settings.agency_region_price)} / mo</span>
               </div>
               <div className="rule">
                 <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-map" /></svg></span>
@@ -188,7 +191,7 @@ export default function AgenciesPage() {
       </div>
     </section>
     <CtaBand id="cta-ag" title="Start recruiting in" accent="your regions."
-      text="$49.99 a month per region. Verified business badge, unlimited posts, direct messaging."
+      text={`${money(settings.agency_region_price)} a month per region. Verified business badge, unlimited posts, direct messaging.`}
       tiles={[
         { href: "/join?role=agency", icon: "building", label: "Create an agency profile", tone: "accent", sub: "Verify your business and start recruiting." },
         { href: "/contact", icon: "mail", label: "Ask about Agency Access", tone: "glass", sub: "Talk to a real person. We reply within one business day." },

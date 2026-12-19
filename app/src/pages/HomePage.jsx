@@ -1,3 +1,5 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTitle } from '../lib/hooks.js';
 import { HeroSwitch } from '../components/HeroSwitch.jsx';
@@ -24,9 +26,10 @@ function MapWhenNear() {
   const placeholder = <div className="map-row map-loading" aria-hidden="true" />;
   return <div ref={ref} style={{ height: '100%' }}>{near ? <Suspense fallback={placeholder}><NYMap /></Suspense> : placeholder}</div>;
 }
-import { AUDIENCE_TILES, CareTiles, CtaBand, Examples, HowSteps, HowToggle, Icon } from '../components/bits.jsx';
+import { AudienceCta, CareTiles, Examples, HowSteps, HowToggle, Icon } from '../components/bits.jsx';
 
 export default function HomePage() {
+  const settings = useSettings();
   useTitle("Karing4Life · Connecting New York families with caregivers, nurses and agencies");
   return (
     <>
@@ -43,7 +46,7 @@ export default function HomePage() {
               <span><svg className="i" aria-hidden="true"><use href="#i-heart" /></svg>Free for families</span>
               <span><svg className="i" aria-hidden="true"><use href="#i-shield" /></svg>Verified caregivers</span>
               <span><svg className="i" aria-hidden="true"><use href="#i-lock" /></svg>Private messaging</span>
-              <span><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>14-day free trial</span>
+              <span><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>{settings.caregiver_trial_days}-day free trial</span>
             </div>
           </div>
         </div>
@@ -80,8 +83,8 @@ export default function HomePage() {
               <p className="aud-lead">Describe the care you need and choose who you talk to.</p>
               <div className="aud-price"><div className="ap-big">$0 <small>always</small></div><div className="ap-sub">to post, to reply and to message</div></div>
               <ul className="aud-list">
-                <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>One free care request every 2 weeks</li>
-                <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Message 10 caregivers per post for free</li>
+                <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>One free care request every {settings.family_post_cooldown_days} days</li>
+                <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Message {settings.free_contacts_per_post} caregivers per post for free</li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Replies from caregivers never cost you a thing</li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Your phone and address are never published</li>
               </ul>
@@ -92,11 +95,11 @@ export default function HomePage() {
             <article className="aud-card featured reveal">
               <div className="aud-top">
                 <span className="icon-circle ink"><svg className="i" aria-hidden="true"><use href="#i-steth" /></svg></span>
-                <span className="badge badge-rust">14 days free</span>
+                <span className="badge badge-rust">{settings.caregiver_trial_days} days free</span>
               </div>
               <h3>Nurses &amp; caregivers</h3>
               <p className="aud-lead">Own your profile: your rates, your schedule, your clients.</p>
-              <div className="aud-price"><div className="ap-big">$8.99 <small>/ month per region</small></div><div className="ap-sub">after 14 days free in your chosen regions</div></div>
+              <div className="aud-price"><div className="ap-big">{money(settings.caregiver_region_price)} <small>/ month per region</small></div><div className="ap-sub">after {settings.caregiver_trial_days} days free in your chosen regions</div></div>
               <ul className="aud-list">
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Read every family request in your regions</li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Set your status: Available or Fill-in</li>
@@ -114,7 +117,7 @@ export default function HomePage() {
               </div>
               <h3>Agencies &amp; facilities</h3>
               <p className="aud-lead">Post jobs and recruit verified caregivers where you operate.</p>
-              <div className="aud-price"><div className="ap-big">$49.99 <small>/ month per region</small></div><div className="ap-sub">unlimited job posts and messaging</div></div>
+              <div className="aud-price"><div className="ap-big">{money(settings.agency_region_price)} <small>/ month per region</small></div><div className="ap-sub">unlimited job posts and messaging</div></div>
               <ul className="aud-list">
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Post open roles in each region you unlock</li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg>Message verified caregivers directly</li>
@@ -229,7 +232,7 @@ export default function HomePage() {
             <div className="trust-item reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-gauge" /></svg></span>
               <h3>Limits that stop spam</h3>
-              <p>Families post once every 2 weeks and contact 10 caregivers per post, so inboxes stay calm and every message is a real one.</p>
+              <p>Families post once every {settings.family_post_cooldown_days} days and contact {settings.free_contacts_per_post} caregivers per post, so inboxes stay calm and every message is a real one.</p>
             </div>
             <div className="trust-item reveal">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-eye-off" /></svg></span>
@@ -240,9 +243,8 @@ export default function HomePage() {
         </div>
       </div>
     </section>
-    <CtaBand id="cta-home" title="Ready to" accent="get started?"
-      text="Free for families. $8.99 a month per region for caregivers and nurses, $49.99 per region for agencies. Serving all of New York State."
-      tiles={AUDIENCE_TILES} />
+    <AudienceCta id="cta-home" title="Ready to" accent="get started?"
+      text={`Free for families. ${money(settings.caregiver_region_price)} a month per region for caregivers and nurses, ${money(settings.agency_region_price)} per region for agencies. Serving all of New York State.`} />
     </>
   );
 }

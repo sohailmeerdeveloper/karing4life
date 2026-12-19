@@ -2,7 +2,7 @@ import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.jsx';
 import { supabase } from '../lib/supabase.js';
 import { PRELAUNCH } from '../lib/config.js';
-import { CtaBand, AUDIENCE_TILES } from '../components/bits.jsx';
+import { AudienceCta } from '../components/bits.jsx';
 
 export default function ContactPage() {
   useTitle('Contact · Karing4Life');
@@ -139,9 +139,8 @@ export default function ContactPage() {
         </div>
       </div>
     </section>
-    <CtaBand id="cta-ct" title="We're in" accent="New York too."
-      text="Serving Upstate, Downstate and Long Island, from Montauk to Chautauqua."
-      tiles={AUDIENCE_TILES} />
+    <AudienceCta id="cta-ct" title="We're in" accent="New York too."
+      text="Serving Upstate, Downstate and Long Island, from Montauk to Chautauqua." />
     </>
   );
 }

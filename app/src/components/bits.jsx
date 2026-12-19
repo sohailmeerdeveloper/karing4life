@@ -1,5 +1,6 @@
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CARE, GROUPS, REGIONS, STEPS, MOCK } from '../data/data.js';
+import { CARE, GROUPS, REGIONS, getSteps, getMock, money } from '../data/data.js';
 import { REDUCED } from '../lib/hooks.js';
 import { Icon } from './Icon.jsx';
 
@@ -46,6 +47,7 @@ export function CareTiles({ group }) {
 }
 
 export function Examples() {
+  const settings = useSettings();
   return (
     <div className="example-grid">
       <article className="ex-card reveal">
@@ -55,7 +57,7 @@ export function Examples() {
         <p className="ex-body">Looking for weekday afternoons: companionship plus light mobility support. Dog-friendly home, and Spanish is a plus.</p>
         <div className="ex-tags"><span className="tag">20 hrs / wk</span><span className="tag">Starting Oct</span><span className="tag">Companion + Personal</span></div>
         <div className="ex-spacer" />
-        <div className="ex-foot"><span className="ex-fi"><Icon name="lock" className="i-sm" />Address never shown</span><span className="ex-fi"><Icon name="users" className="i-sm" />4 of 10 free contacts used</span></div>
+        <div className="ex-foot"><span className="ex-fi"><Icon name="lock" className="i-sm" />Address never shown</span><span className="ex-fi"><Icon name="users" className="i-sm" />4 of {settings.free_contacts_per_post} free contacts used</span></div>
       </article>
       <article className="ex-card reveal">
         <span className="ex-flag">Example</span>
@@ -105,6 +107,9 @@ export function HowToggle({ id }) {
 }
 
 export function HowSteps({ id }) {
+  const settings = useSettings();
+  const steps = getSteps(settings);
+  const mock = getMock(settings);
   const cur = useHow(id);
   const ref = useRef(null);
   const [drawn, setDrawn] = useState(REDUCED);
@@ -124,13 +129,13 @@ export function HowSteps({ id }) {
         <div className="how-line" aria-hidden="true">
           <svg viewBox="0 0 1000 2" preserveAspectRatio="none"><line className="hl-base" x1="0" y1="1" x2="1000" y2="1" /><line className="hl-draw" x1="0" y1="1" x2="1000" y2="1" /></svg>
         </div>
-        {STEPS[cur].map((s, i) => (
+        {steps[cur].map((s, i) => (
           <div className="how-step" key={s[1]}>
             <span className="step-icon"><Icon name={s[0]} /><span className="step-num">{i + 1}</span></span>
             <h3>{s[1]}</h3>
             <p>{s[2]}</p>
             {/* static, authored markup */}
-            <div className="mock" dangerouslySetInnerHTML={{ __html: MOCK[s[3]] }} />
+            <div className="mock" dangerouslySetInnerHTML={{ __html: mock[s[3]] }} />
           </div>
         ))}
       </div>
@@ -173,8 +178,12 @@ export function CtaBand({ id, title, accent, text, tiles }) {
   );
 }
 
-export const AUDIENCE_TILES = [
-  { href: '/join?role=family', icon: 'heart', label: "I'm a family", sub: 'Post a free care request and hear from verified caregivers near you.', tone: 'light' },
-  { href: '/join?role=caregiver', icon: 'steth', label: "I'm a caregiver or nurse", sub: '14 days free in every region, then $8.99 a month per region.', tone: 'accent' },
-  { href: '/join?role=agency', icon: 'building', label: "I'm an agency or facility", sub: 'Recruit verified caregivers for $49.99 a month per region.', tone: 'glass' },
-];
+export function AudienceCta(props) {
+  const settings = useSettings();
+  const tiles = [
+    { href: '/join?role=family', icon: 'heart', label: "I'm a family", sub: 'Post a free care request and hear from verified caregivers near you.', tone: 'light' },
+    { href: '/join?role=caregiver', icon: 'steth', label: "I'm a caregiver or nurse", sub: `${settings.caregiver_trial_days} days free in every region, then ${money(settings.caregiver_region_price)} a month per region.`, tone: 'accent' },
+    { href: '/join?role=agency', icon: 'building', label: "I'm an agency or facility", sub: `Recruit verified caregivers for ${money(settings.agency_region_price)} a month per region.`, tone: 'glass' },
+  ];
+  return <CtaBand {...props} tiles={tiles} />;
+}

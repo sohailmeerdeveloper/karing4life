@@ -1,3 +1,5 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useRef, useState } from 'react';
 import { useAuth } from '../lib/auth.jsx';
 import { useNavigate } from 'react-router-dom';
@@ -12,14 +14,14 @@ const TABS = [
   { key: 'give', icon: 'steth', label: 'I give care' },
   { key: 'hire', icon: 'building', label: "I'm hiring" },
 ];
-const PANES = {
+const getPanes = (settings) => ({
   need: { careIcon: 'heart', careLabel: 'Type of care', careAny: 'Any type of care', regAny: 'Anywhere in New York', btn: 'Find caregivers',
-    noteIcon: 'check-circle', note: <><strong>Always free for families.</strong> Post one request every 2 weeks and message 10 caregivers per post.</>, badge: '$0' },
+    noteIcon: 'check-circle', note: <><strong>Always free for families.</strong> Post one request every {settings.family_post_cooldown_days} days and message {settings.free_contacts_per_post} caregivers per post.</>, badge: '$0' },
   give: { careIcon: 'steth', careLabel: 'Your specialty', careAny: 'All specialties', regAny: 'All 16 regions', btn: 'Find families near you',
-    noteIcon: 'sparkle', note: <><strong>14-day free trial</strong> with every region, then $8.99 a month per region. Cancel anytime.</>, badge: '14 days free' },
+    noteIcon: 'sparkle', note: <><strong>{settings.caregiver_trial_days}-day free trial</strong> with every region, then {money(settings.caregiver_region_price)} a month per region. Cancel anytime.</>, badge: `${settings.caregiver_trial_days} days free` },
   hire: { careIcon: 'briefcase', careLabel: "Role you're hiring for", careAny: 'Any role', regAny: 'All 16 regions', btn: 'Find candidates',
-    noteIcon: 'building', note: <><strong>Agency Access:</strong> post jobs and recruit verified caregivers for $49.99 a month per region.</>, badge: '$49.99 / region' },
-};
+    noteIcon: 'building', note: <><strong>Agency Access:</strong> post jobs and recruit verified caregivers for {money(settings.agency_region_price)} a month per region.</>, badge: `${money(settings.agency_region_price)} / region` },
+});
 
 /** Liquid indicator: the pill drains through a thin neck into a new pill that swells
     at the target; an SVG goo filter (#as-goo) merges the shapes. */
@@ -67,6 +69,7 @@ function useGoo() {
 }
 
 export function HeroSwitch() {
+  const PANES = getPanes(useSettings());
   const [sel, setSel] = useState(0);
   const tabs = useRef([]);
   const goo = useGoo();

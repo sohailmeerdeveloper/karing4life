@@ -1,3 +1,4 @@
+import { refreshSettings } from '../../lib/settings.jsx';
 import { useEffect, useState } from 'react';
 import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
@@ -37,8 +38,9 @@ export default function Platform() {
     setBusy(true);
     for (const k of changed) {
       const { error } = await supabase.from('app_settings').update({ value: Number(v[k]), updated_at: new Date().toISOString() }).eq('key', k);
-      if (error) { setBusy(false); toast.error('Couldn’t save ' + k, errText(error)); return; }
+      if (error) { refreshSettings(); setBusy(false); toast.error('Couldn’t save ' + k, errText(error)); return; }
     }
+    refreshSettings();
     await supabase.rpc('log_admin', { a: 'update_settings', tt: 'settings', tid: changed.join(','), d: Object.fromEntries(changed.map((k) => [k, `${orig[k]} → ${v[k]}`])) });
     setBusy(false); toast('Settings saved', 'New values apply right away.'); reload(true);
   };

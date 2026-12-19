@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
@@ -15,6 +16,7 @@ import { swReady } from '../nav.js';
 const BLANK = { title: '', body: '', region_key: '', town: '', care_types: [], recipient: 'Adult', duration: 'Long-term', schedule: {}, hours_per_week: '', start_date: '', pay_range: '' };
 
 export default function PostEditor() {
+  const settings = useSettings();
   const { id } = useParams();
   const { profile, extra } = useAuth();
   const { me, role, base, price } = usePortal();
@@ -158,7 +160,7 @@ export default function PostEditor() {
           <Card title={editing ? 'Save changes' : 'Ready to post?'} icon="send">
             <ul className="small" style={{ margin: '0 0 16px', paddingLeft: 18, color: 'var(--ink-2)', display: 'grid', gap: 6 }}>
               {isAgency ? (<><li>Visible to caregivers in the region.</li><li>Unlimited posts while you’re subscribed.</li><li>Open for 60 days; close it anytime.</li></>)
-                : (<><li>Free. One request every 14 days.</li><li>Open for 14 days.</li><li>10 free contacts with this request.</li><li>Caregivers who message you first are always free.</li></>)}
+                : (<><li>Free. One request every {settings.family_post_cooldown_days} days.</li><li>Open for {settings.family_post_cooldown_days} days.</li><li>{settings.free_contacts_per_post} free contacts with this request.</li><li>Caregivers who message you first are always free.</li></>)}
             </ul>
             <div className="stack-sm">
               <Btn type="submit" variant="success" size="lg" icon="check" block loading={busy}>{editing ? 'Save changes' : isAgency ? 'Post job' : 'Post request'}</Btn>

@@ -1,9 +1,11 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useTitle, useQuery } from '../lib/hooks.js';
 import { SignupCredential } from '../components/CredentialOptions.jsx';
 import { RegionChips, RegionOptions, Icon } from '../components/bits.jsx';
 import { PwToggle } from '../components/PwToggle.jsx';
-import { ROLE_COPY, R, CARE } from '../data/data.js';
+import { getRoleCopy, R, CARE } from '../data/data.js';
 import { toast } from '../lib/toast.jsx';
 import { useNavigate } from 'react-router-dom';
 import { supabase, errText } from '../lib/supabase.js';
@@ -35,6 +37,7 @@ const FieldErr = ({ id, errs }) => (errs[id] ? <div className="field-err" id={id
 const NEXT = { socialworker: 'Next you’ll upload your degree or license.', family: 'Next you’ll write your first care request.', caregiver: 'Next you’ll upload your license or ID for review.', agency: 'Next we’ll review your EIN, website and contact.' };
 
 export default function JoinPage() {
+  const settings = useSettings();
   useTitle('Join · Karing4Life');
   const params = useQuery();
   const [role, setRole] = useState('family');
@@ -52,7 +55,7 @@ export default function JoinPage() {
     const q = new URLSearchParams(); if (params.care) q.set('care', params.care); if (params.region) q.set('region', params.region);
     navigate(want && roles.includes(want) && q.toString() ? `/portal/${want}/find?${q}` : '/portal', { replace: true });
   }, [ready, user, profile, roles, params.role, params.care, params.region, navigate]);
-  useEffect(() => { if (ROLE_COPY[params.role]) setRole(params.role); setFormKey((k) => k + 1); }, [params.role, params.region, params.care]);
+  useEffect(() => { if (Object.hasOwn(NEXT, params.role)) setRole(params.role); setFormKey((k) => k + 1); }, [params.role, params.region, params.care]);
   // Sign-up is closed before launch: every Join link opens the "Launching soon" popup right away (QA R5 F1)
   useEffect(() => {
     if (!PRELAUNCH || !ready || user) return;
@@ -61,7 +64,7 @@ export default function JoinPage() {
   }, [ready, user, params.role]);
   const region = R[params.region] ? params.region : '';
   const care = (params.care || '').split(',');
-  const copy = ROLE_COPY[role];
+  const copy = getRoleCopy(settings)[role];
   // pre-tick the region chip passed in the URL
   useEffect(() => { if (region) formRef.current?.querySelectorAll(`input[value="${region}"]`).forEach((c) => { c.checked = true; }); }, [formKey, role, region]);
   const [errs, setErrs] = useState({});
@@ -150,7 +153,7 @@ export default function JoinPage() {
             <input type="radio" name="role" value="caregiver" checked={role === 'caregiver'} onChange={() => setRole('caregiver')} />
             <span className="ro-card">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-steth" /></svg></span>
-              <span><strong>Nurse or caregiver</strong><span>Get found by families. 14 days free.</span></span>
+              <span><strong>Nurse or caregiver</strong><span>Get found by families. {settings.caregiver_trial_days} days free.</span></span>
               <span className="ro-radio" aria-hidden="true" />
             </span>
           </label>
@@ -158,7 +161,7 @@ export default function JoinPage() {
             <input type="radio" name="role" value="agency" checked={role === 'agency'} onChange={() => setRole('agency')} />
             <span className="ro-card">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-building" /></svg></span>
-              <span><strong>Agency or facility</strong><span>Post jobs and recruit. $49.99 / region.</span></span>
+              <span><strong>Agency or facility</strong><span>Post jobs and recruit. {money(settings.agency_region_price)} / region.</span></span>
               <span className="ro-radio" aria-hidden="true" />
             </span>
           </label>
@@ -257,7 +260,7 @@ export default function JoinPage() {
                 <div className="field full">
                   <span className="label" id="gRegLbl">Regions you serve</span>
                   <div className="check-chips" role="group" aria-labelledby="gRegLbl"><RegionChips prefix="g" /></div>
-                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>Your chosen regions are free for your first 14 days. Then $8.99 a month per region.</div>
+                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>Your chosen regions are free for your first {settings.caregiver_trial_days} days. Then {money(settings.caregiver_region_price)} a month per region.</div>
                 </div>
               </div>
               )}
@@ -281,7 +284,7 @@ export default function JoinPage() {
                 <div className="field full">
                   <span className="label" id="aRegLbl">Regions you hire in</span>
                   <div className="check-chips" role="group" aria-labelledby="aRegLbl"><RegionChips prefix="a" /></div>
-                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-info" /></svg>$49.99 a month per region. Agency accounts can't see family requests.</div>
+                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-info" /></svg>{money(settings.agency_region_price)} a month per region. Agency accounts can't see family requests.</div>
                 </div>
               </div>
               )}

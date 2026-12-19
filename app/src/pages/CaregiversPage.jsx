@@ -1,7 +1,10 @@
+import { money } from '../data/data.js';
+import { useSettings } from '../lib/settings.jsx';
 import { useTitle } from '../lib/hooks.js';
 import { CtaBand } from '../components/bits.jsx';
 
 export default function CaregiversPage() {
+  const settings = useSettings();
   useTitle('For caregivers & nurses · Karing4Life');
   return (
     <>
@@ -26,10 +29,10 @@ export default function CaregiversPage() {
             <div className="price-card">
               <div className="pc-label">Pick your regions</div>
               <h2 style={{ marginTop: '8px', fontSize: '22px', fontWeight: 700, letterSpacing: '-0.02em' }}>Pay only for where you work.</h2>
-              <div className="pc-big" style={{ marginTop: '16px' }}>$8.99 <small>/ month per region</small></div>
+              <div className="pc-big" style={{ marginTop: '16px' }}>{money(settings.caregiver_region_price)} <small>/ month per region</small></div>
               <p className="pc-sub">Choose any of New York's 16 regions and cancel anytime. Every family request in those regions is yours to read and reply to.</p>
               <ul>
-                <li><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg><span><strong>14 days free</strong> in every region you choose. No code needed.</span></li>
+                <li><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg><span><strong>{settings.caregiver_trial_days} days free</strong> in every region you choose. No code needed.</span></li>
                 <li><svg className="i" aria-hidden="true"><use href="#i-check" /></svg><span>No contracts. All regions in one monthly charge.</span></li>
               </ul>
               <a className="btn btn-primary btn-block" href="/membership">See regions &amp; pricing <svg className="i i-arrow" aria-hidden="true"><use href="#i-arrow" /></svg></a>
@@ -193,7 +196,7 @@ export default function CaregiversPage() {
             <div className="split-l">
               <span className="eyebrow">Pricing</span>
               <h2 id="cg-price">One region or all sixteen. <span className="serif">You choose.</span></h2>
-              <p className="lead" style={{ marginTop: '16px' }}>$8.99 a month per region, billed together in one monthly charge. Try every region you choose free for 14 days.</p>
+              <p className="lead" style={{ marginTop: '16px' }}>{money(settings.caregiver_region_price)} a month per region, billed together in one monthly charge. Try every region you choose free for {settings.caregiver_trial_days} days.</p>
               <div className="ph-actions">
                 <a className="btn btn-accent" href="/membership">Choose your regions <svg className="i i-arrow" aria-hidden="true"><use href="#i-arrow" /></svg></a>
               </div>
@@ -203,7 +206,7 @@ export default function CaregiversPage() {
                 <div className="rule">
                   <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-pin" /></svg></span>
                   <div><h3>Just your county</h3><p>For example, Suffolk only.</p></div>
-                  <span className="rule-val">$8.99 / mo</span>
+                  <span className="rule-val">{money(settings.caregiver_region_price)} / mo</span>
                 </div>
                 <div className="rule">
                   <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-map" /></svg></span>
@@ -231,8 +234,8 @@ export default function CaregiversPage() {
               <div className="faq-a">No. Licensed caregivers (HHA, CNA, LPN, RN) upload their license. Companions and other non-skilled caregivers verify with a government ID.</div>
             </details>
             <details>
-              <summary>How does the 14-day trial work?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
-              <div className="faq-a">Your 14-day trial starts automatically when you create a caregiver account. Choose your regions in the portal. After the trial, subscribe for $8.99 a month per region to keep access.</div>
+              <summary>How does the {settings.caregiver_trial_days}-day trial work?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
+              <div className="faq-a">Your {settings.caregiver_trial_days}-day trial starts automatically when you create a caregiver account. Choose your regions in the portal. After the trial, subscribe for {money(settings.caregiver_region_price)} a month per region to keep access.</div>
             </details>
             <details>
               <summary>Does it cost anything to message a family?<svg className="i" aria-hidden="true"><use href="#i-plus" /></svg></summary>
@@ -247,10 +250,10 @@ export default function CaregiversPage() {
       </div>
     </section>
     <CtaBand id="cta-cg" title="Start replying to families" accent="this week."
-      text="$8.99 a month per region. No contracts, cancel anytime."
+      text={`${money(settings.caregiver_region_price)} a month per region. No contracts, cancel anytime.`}
       tiles={[
         { href: "/join?role=caregiver", icon: "user-plus", label: "Get started", tone: "accent", sub: "Build your profile, get verified and reply to families." },
-        { href: "/membership", icon: "map", label: "See regions & pricing", tone: "glass", sub: "Pick the regions you work in. $8.99 a month each, 14 days free." },
+        { href: "/membership", icon: "map", label: "See regions & pricing", tone: "glass", sub: `Pick the regions you work in. ${money(settings.caregiver_region_price)} a month each, ${settings.caregiver_trial_days} days free.` },
       ]} />
     </>
   );

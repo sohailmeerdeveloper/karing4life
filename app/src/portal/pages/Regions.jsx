@@ -1,3 +1,4 @@
+import { useSettings } from '../../lib/settings.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth.jsx';
 import { supabase, q, errText } from '../../lib/supabase.js';
@@ -9,6 +10,7 @@ import RegionPicker from '../RegionPicker.jsx';
 import Checkout from '../Checkout.jsx';
 
 export default function Regions() {
+  const settings = useSettings();
   const { extra, refresh } = useAuth();
   const { me, role, price, base } = usePortal();
   const isCg = role === 'caregiver';
@@ -45,7 +47,7 @@ export default function Regions() {
     <>
       <PageHead title={isCg ? 'Your regions' : 'Regions & plan'}
         sub={isCg ? 'Pick every region you’re willing to work in. Families search by region, and you see posts in regions you’ve unlocked.' : 'Agency Access unlocks unlimited job posts, caregiver search and messaging in each region.'}
-        help={isCg ? `$${each} a month per region after your 14-day free trial.` : `$${each} a month per region, billed together.`}
+        help={isCg ? `$${each} a month per region after your ${settings.caregiver_trial_days}-day free trial.` : `$${each} a month per region, billed together.`}
         actions={isCg
           ? <Btn variant="success" icon="check" loading={busy} disabled={!changed} onClick={saveCg}>Save regions</Btn>
           : <Btn variant="accent" icon="card" disabled={!toBuy.length} onClick={() => setCheckout(true)}>Subscribe to {toBuy.length || ''} region{toBuy.length === 1 ? '' : 's'}</Btn>} />
