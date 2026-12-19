@@ -1647,13 +1647,10 @@ begin
               else p.full_name end
     into sender_name
     from profiles p left join agency_profiles a on a.user_id = p.id where p.id = new.sender_id;
-  -- one unread "new message" notification per conversation; it never contains the text
-  if not exists (select 1 from notifications where user_id = other and kind = 'message' and read_at is null
-                  and link = '/portal/' || (case when other = c.user_a then c.role_a else c.role_b end) || '/messages/' || c.id::text) then
-    perform push_notification(other, 'message', 'New message from ' || coalesce(nullif(sender_name,''),'a member'),
-      'Open the conversation to read it.',
-      '/portal/' || (case when other = c.user_a then c.role_a else c.role_b end) || '/messages/' || c.id::text);
-  end if;
+  -- Each message gets its own notification and delivery claim.
+  perform push_notification(other, 'message', 'New message from ' || coalesce(nullif(sender_name,''),'a member'),
+    'Open the conversation to read it.',
+    '/portal/' || (case when other = c.user_a then c.role_a else c.role_b end) || '/messages/' || c.id::text);
   return new;
 end $$;
 drop trigger if exists on_message on public.messages;

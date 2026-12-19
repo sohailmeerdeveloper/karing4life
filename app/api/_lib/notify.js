@@ -14,7 +14,6 @@ import { emailConfigured, isTestMailbox, sendEmail } from './resend.js';
 
 const MIN = 60 * 1000;
 const MESSAGE_DELAY = 2 * MIN;     // give people who are online a moment to read it in the app
-const COOLDOWN = 60 * MIN;         // at most one email per conversation per hour
 
 export function adminDb() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -64,11 +63,8 @@ export async function runInstantEmails(db = adminDb(), now = Date.now()) {
           const { count: replied, error: replyError } = await db.from('messages').select('id', { count: 'exact', head: true })
             .eq('conversation_id', convId).eq('sender_id', n.user_id).gt('created_at', n.created_at);
           if (replyError) throw replyError;
-          const { count: recent, error: recentError } = await db.from('notifications').select('id', { count: 'exact', head: true })
-            .eq('user_id', n.user_id).eq('kind', 'message').eq('link', n.link).neq('id', n.id).eq('email_skipped', false).gt('emailed_at', iso(now - COOLDOWN));
-          if (recentError) throw recentError;
           // A message the recipient sent BEFORE this one doesn't mean they've seen the reply.
-          skip = replied > 0 || recent > 0;
+          skip = replied > 0;
         }
         if (!skip) msg = messageEmail(prof.full_name, n.title.replace(/^New message from\s+/i, '') || 'A member', n.link);
       } else if (prof.status !== 'suspended') {

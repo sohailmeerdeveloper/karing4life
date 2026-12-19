@@ -91,7 +91,7 @@ export default function SigninPage() {
           <div className="sc-logo"><LogoImg alt="Karing4Life logo" width="72" height="72" /></div>
           <h1>Welcome back</h1>
           <p className="sc-sub">Sign in to your Karing4Life account.</p>
-          <GoogleButton remember={remember} />
+          <GoogleButton remember={remember} next={dest} />
           <form id="signinForm" onSubmit={onSubmit} style={{ display: 'grid', gap: '16px' }} noValidate>
             <div className="field"><label htmlFor="sEmail">Email</label><input className="input" id="sEmail" type="email" inputMode="email" autoComplete="username" required /></div>
             <div className="field">

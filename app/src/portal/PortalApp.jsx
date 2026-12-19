@@ -195,7 +195,7 @@ export default function PortalApp() {
   if (!ready || (user && !profile)) return <Boot />;
   if (!user) {
     const failed = new URLSearchParams(loc.search).has('error') || new URLSearchParams(loc.hash.slice(1)).has('error');
-    if (failed) return <Navigate to="/signin?google=failed" replace />;
+    if (failed) return <Navigate to={'/signin?google=failed' + (loc.pathname !== '/portal' ? '&next=' + encodeURIComponent(loc.pathname) : '')} replace />;
     return <Navigate to={justSignedOut() ? '/' : '/signin?next=' + encodeURIComponent(loc.pathname)} replace />;
   }
   if (profile.needsGoogleSetup) return <GoogleSetup />;

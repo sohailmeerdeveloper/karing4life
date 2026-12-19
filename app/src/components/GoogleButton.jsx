@@ -4,7 +4,7 @@ import { PRELAUNCH } from '../lib/config.js';
 import { openPrelaunch } from '../lib/prelaunch.js';
 import { toast } from '../lib/toast.jsx';
 
-export function GoogleButton({ role, remember = true }) {
+export function GoogleButton({ role, remember = true, next }) {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -18,7 +18,7 @@ export function GoogleButton({ role, remember = true }) {
     try {
       if (!(await googleEnabled())) throw new Error('Google unavailable');
       setRemember(remember);
-      const redirect = new URL('/portal', window.location.origin);
+      const redirect = new URL(next?.startsWith('/portal/') ? next : '/portal', window.location.origin);
       if (role) redirect.searchParams.set('signup', role);
       const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect.href } });
       if (error) throw error;
