@@ -18,9 +18,23 @@ export async function setUserStatus(u, next) {
 }
 export async function deleteUser(u) {
   if (!(await confirm({ title: `Delete ${u.full_name || u.email} permanently?`, body: 'Their account, profile, posts and messages are deleted. This can’t be undone. Consider suspending instead.', confirm: 'Delete forever' }))) return false;
-  const { error } = await supabase.rpc('admin_delete_user', { uid: u.id });
-  if (error) { toast.error('Couldn’t delete', errText(error)); return false; }
-  toast('Member deleted'); return true;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { toast.error('Sign in again'); return false; }
+    const response = await fetch('/api/delete-member', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: u.id }),
+    });
+    const { receipt } = await response.json();
+    if (!response.ok || !receipt) throw new Error();
+    if (receipt === 'failed') toast.error('Member deleted', 'The confirmation email could not be sent.');
+    else toast('Member deleted', receipt === 'accepted' ? 'Confirmation email queued.' : 'No eligible email address.');
+    return true;
+  } catch {
+    toast.error('Deletion not confirmed', 'Refresh the member list before trying again.');
+    return false;
+  }
 }
 
 function csv(rows) {

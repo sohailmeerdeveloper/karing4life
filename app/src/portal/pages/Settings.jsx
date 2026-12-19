@@ -139,7 +139,7 @@ export default function Settings() {
         </div>
         <div className="stack">
           <Card title="Email notifications" icon="mail">
-            <div className="set-row"><div><strong>New messages</strong><span className="sub">Email me about unread messages after a few minutes, at most once per conversation per hour</span></div><Switch checked={prefs.email_messages !== false} onChange={(v) => savePrefs('email_messages', v)} /></div>
+            <div className="set-row"><div><strong>New messages</strong><span className="sub">Email me once for each message that stays unread for at least two minutes.</span></div><Switch checked={prefs.email_messages !== false} onChange={(v) => savePrefs('email_messages', v)} /></div>
             {role === 'caregiver' && <div className="set-row"><div><strong>New posts in my regions</strong><span className="sub">Care requests and jobs where you work</span></div><Switch checked={prefs.email_posts !== false} onChange={(v) => savePrefs('email_posts', v)} /></div>}
             <div className="set-row"><div><strong>Billing</strong><span className="sub">Receipts, trial reminders, failed payments</span></div><Switch checked={prefs.email_billing !== false} onChange={(v) => savePrefs('email_billing', v)} /></div>
           </Card>

@@ -1,4 +1,4 @@
-import { money } from '../data/data.js';
+import { money, REGIONS } from '../data/data.js';
 import { useSettings } from '../lib/settings.jsx';
 import { useTitle } from '../lib/hooks.js';
 import { CtaBand } from '../components/bits.jsx';
@@ -211,12 +211,12 @@ export default function CaregiversPage() {
                 <div className="rule">
                   <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-map" /></svg></span>
                   <div><h3>A few neighbouring regions</h3><p>For example, Brooklyn, Queens and Nassau.</p></div>
-                  <span className="rule-val">$26.97 / mo</span>
+                  <span className="rule-val">{money(3 * settings.caregiver_region_price)} / mo</span>
                 </div>
                 <div className="rule">
                   <span className="icon-circle sand"><svg className="i" aria-hidden="true"><use href="#i-globe" /></svg></span>
-                  <div><h3>All of New York State</h3><p>All 16 regions in one charge.</p></div>
-                  <span className="rule-val">$143.84 / mo</span>
+                  <div><h3>All of New York State</h3><p>All {REGIONS.length} regions in one charge.</p></div>
+                  <span className="rule-val">{money(REGIONS.length * settings.caregiver_region_price)} / mo</span>
                 </div>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { money } from '../data/data.js';
+import { money, REGIONS } from '../data/data.js';
 import { useSettings } from '../lib/settings.jsx';
 import { useEffect } from 'react';
 import { useTitle, useQuery, REDUCED } from '../lib/hooks.js';
@@ -153,12 +153,12 @@ export default function AgenciesPage() {
               <div className="rule">
                 <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-map" /></svg></span>
                 <div><h3>Three regions</h3><p>For example, the Bronx, Manhattan and Queens.</p></div>
-                <span className="rule-val">$149.97 / mo</span>
+                <span className="rule-val">{money(3 * settings.agency_region_price)} / mo</span>
               </div>
               <div className="rule">
                 <span className="icon-circle sand"><svg className="i" aria-hidden="true"><use href="#i-globe" /></svg></span>
-                <div><h3>Statewide</h3><p>All 16 regions.</p></div>
-                <span className="rule-val">$799.84 / mo</span>
+                <div><h3>Statewide</h3><p>All {REGIONS.length} regions.</p></div>
+                <span className="rule-val">{money(REGIONS.length * settings.agency_region_price)} / mo</span>
               </div>
             </div>
           </div>
