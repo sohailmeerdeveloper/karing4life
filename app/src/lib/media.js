@@ -6,7 +6,7 @@
      A 4 MB phone photo of a license typically ends up around 150–400 KB and stays readable.
    - Re-encoding also strips EXIF metadata, including the GPS location phones put in photos.
    - PDFs can't be shrunk safely in the browser; they pass through unchanged (size-capped).
-   - If the "compressed" result is somehow bigger than the original, the original is kept. */
+   - Always use the re-encoded image, even when the original is smaller. */
 
 export const PRESETS = {
   avatar: { maxSide: 512, quality: 0.82 },       // profile photo / agency logo
@@ -62,17 +62,20 @@ export async function compressImage(file, preset = PRESETS.document) {
   const type = canWriteWebp() ? 'image/webp' : 'image/jpeg';
   const blob = await new Promise((res) => canvas.toBlob(res, type, preset.quality));
   if (!blob) throw new Error('We couldn’t process that image. Try another one.');
-  // keep the original only if it's already smaller AND already small enough in pixels
-  if (blob.size >= file.size && scale === 1 && /^image\/(png|jpe?g|webp)$/i.test(file.type)) {
-    return { blob: file, type: file.type, ext: file.type.split('/')[1].replace('jpeg', 'jpg') };
-  }
   return { blob, type, ext: type === 'image/webp' ? 'webp' : 'jpg' };
 }
 
 /** Verification upload: images are compressed, PDFs pass through (max 10 MB). */
 export async function prepareDocument(file) {
+  if (!file.size) throw new Error('That file is empty. Please choose another copy.');
   if (file.type === 'application/pdf') {
     if (file.size > 10 * 1024 * 1024) throw new Error('That PDF is over 10 MB. Please upload a smaller copy or a photo instead.');
+    // Catch mislabeled and truncated files without modifying the submitted bytes.
+    const header = await file.slice(0, 16).text();
+    const trailer = await file.slice(-2048).text();
+    if (!/^%PDF-\d\.\d/.test(header) || !/startxref\s+\d+\s+%%EOF\s*$/.test(trailer)) {
+      throw new Error('That PDF looks incomplete. Please export a new copy or upload a photo.');
+    }
     return { blob: file, type: file.type, ext: 'pdf' };
   }
   if (!IMAGE_IN.test(file.type)) throw new Error('Please upload a PNG, JPG, WebP or PDF.');

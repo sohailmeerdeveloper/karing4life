@@ -20,7 +20,10 @@ test('verified deletion, withdrawal, billing, storage, email hold and expiration
     create function auth.jwt() returns jsonb language sql as $$ select current_setting('test.jwt')::jsonb $$;
     create function public.is_admin() returns boolean language sql as $$ select auth.uid()='${admin}' $$;
     create function public.log_admin(text,text,text,jsonb) returns void language sql as $$select null::void$$;`);
-  await sql(readFileSync('supabase/migrations/20261221090000_member_deletion.sql','utf8'));
+  // Freeze the trigger clock only inside this disposable database.
+  const migration = readFileSync('supabase/migrations/20261221090000_member_deletion.sql','utf8');
+  await sql("set test.clock='2025-01-01 00:00:00+00'");
+  await sql(migration.replaceAll('clock_timestamp()', "current_setting('test.clock')::timestamptz"));
   await sql(`insert into auth.users values ('${member}','Test@example.org',now()), ('${admin}','admin@example.org',now());
     insert into profiles values ('${member}','{family}'),('${admin}','{admin}');
     set role authenticated; set test.uid='${member}'; set test.jwt='{}'`);
@@ -46,7 +49,8 @@ test('verified deletion, withdrawal, billing, storage, email hold and expiration
   const signup = `insert into auth.users values ('${member}',' TEST@example.org ',now())`;
   await assert.rejects(sql(signup), /temporarily/);
   await assert.rejects(sql("update auth.users set email='test@example.org'"), /temporarily/);
-  assert.equal((await rows("select * from k4l_private.holds where until_at between now()+interval '167 hours' and now()+interval '169 hours'")).length,1);
-  await sql("update k4l_private.holds set until_at=now(); " + signup + "; select purge_email_holds()");
+  await sql("set test.clock='2025-01-07 23:59:59.999999+00'");
+  await assert.rejects(sql(signup), /temporarily/);
+  await sql("set test.clock='2025-01-08 00:00:00+00'; " + signup + "; select purge_email_holds()");
   assert.deepEqual(await rows('select * from k4l_private.holds'), []);
 });

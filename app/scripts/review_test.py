@@ -144,7 +144,8 @@ def fits(page):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
 
-with sync_playwright() as pw:
+def run(pw):
+    global role, google, pending, google_signup, fail_table, reviewed, deletion_requested
     browser = pw.chromium.launch()
     if not os.getenv('K4L_PORTALS_ONLY'):
         ctx = setup(browser, 360)
@@ -382,3 +383,8 @@ with sync_playwright() as pw:
         print('PASS portal routes, account actions and recovery', role)
     print('PASS', total, 'portal routes')
     browser.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        run(pw)
