@@ -17,6 +17,10 @@ export async function setUserStatus(u, next) {
   toast(suspend ? 'Member suspended' : 'Member reactivated'); return true;
 }
 export async function deleteUser(u) {
+  if (u.roles?.includes('admin')) {
+    toast.error('Administrator account', 'Transfer responsibilities and remove the admin role before deletion.');
+    return false;
+  }
   if (!(await confirm({ title: `Delete ${u.full_name || u.email} permanently?`, body: 'Their account, profile, posts and messages are deleted. This can’t be undone. Consider suspending instead.', confirm: 'Delete forever' }))) return false;
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -99,7 +103,7 @@ export default function Users() {
                       {u.id !== me && (u.status === 'active'
                         ? <IconBtn icon="ban" size="sm" tone="danger" label="Suspend" onClick={async () => { if (await setUserStatus(u, 'suspended')) reload(true); }} />
                         : <IconBtn icon="undo" size="sm" tone="success" label="Reactivate" onClick={async () => { if (await setUserStatus(u, 'active')) reload(true); }} />)}
-                      {u.id !== me && <TrashBtn size="sm" label="Delete member" tipPos="left" onClick={async () => { if (await deleteUser(u)) { reload(true); queue.reload(); } }} />}
+                      {u.id !== me && !u.roles.includes('admin') && <TrashBtn size="sm" label="Delete member" tipPos="left" onClick={async () => { if (await deleteUser(u)) { reload(true); queue.reload(); } }} />}
                     </div>
                   </td>
                 </tr>

@@ -164,6 +164,11 @@ export default function Settings() {
           </Card>
           <Card title="Account" icon="settings">
             <div className="set-row"><div><strong>Sign out</strong><span className="sub">On this device</span></div><Btn variant="ghost" icon="logout" onClick={signOut}>Sign out</Btn></div>
+            {profile?.roles?.includes('admin') ? (
+              <div className="set-row"><div><strong>Administrator account</strong>
+                <span className="sub">Transfer administrative duties and have the admin role removed before requesting deletion. Contact info@karing4life.com for help.</span>
+              </div></div>
+            ) : (
             <div className="set-row"><div><strong>{pending ? 'Deletion requested' : 'Delete account'}</strong>
               <span className="sub" role="status">{unavailable ? 'Unable to check status. Contact info@karing4life.com.' : loading ? 'Checking status…' :
                 pending?.processing ? 'Processing. Contact info@karing4life.com for help.' :
@@ -171,6 +176,7 @@ export default function Settings() {
                 'Request permanent removal of your account and data.'}</span></div>
               {!pending?.processing && <Btn variant={pending ? 'ghost' : 'soft-danger'} disabled={!!busy || loading} onClick={unavailable ? () => reload() : requestDelete}>{unavailable ? 'Retry' : pending ? 'Withdraw request' : 'Delete…'}</Btn>}
             </div>
+            )}
           </Card>
         </div>
       </div>
