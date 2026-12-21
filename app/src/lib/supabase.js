@@ -38,9 +38,26 @@ export function matchesStoredSession(session, allowRefresh = false) {
   return (stored?.access_token ?? null) === (session?.access_token ?? null);
 }
 
+// Capture the callback before Supabase removes its fragment and React lazy-loads
+// the reset page. An existing login or another tab's recovery event is unrelated.
+function recoveryCallback() {
+  if (typeof window === 'undefined' || window.location?.pathname !== '/reset-password') return null;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  return params.get('type') === 'recovery' && !params.has('error') ? params.get('access_token') : null;
+}
+let recoveryToken = recoveryCallback();
+
 export const supabase = createClient(URL, KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: AUTH, storage },
 });
+
+export function isRecoverySession(session) {
+  return !!recoveryToken && session?.access_token === recoveryToken && matchesStoredSession(session);
+}
+
+export function endRecovery() {
+  recoveryToken = null;
+}
 
 export async function googleEnabled(signal) {
   const r = await fetch(URL + '/auth/v1/settings', { headers: { apikey: KEY }, signal });
