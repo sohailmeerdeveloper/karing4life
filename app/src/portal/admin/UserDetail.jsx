@@ -45,6 +45,7 @@ export default function UserDetail() {
   const name = ag?.business_name || p.full_name || u.email;
   const verifyKind = cg ? 'caregiver' : ag ? 'agency' : sw ? 'socialworker' : 'family';
   const verification = (cg || ag || sw || fam)?.verification;
+  const hasPending = docs.some(d => d.status === 'pending');
 
   const decide = async (decision, note) => {
     const { error, stale } = await reviewDocuments(docs, { uid: id, p_kind: verifyKind, p_decision: decision, p_note: note || null });
@@ -178,8 +179,8 @@ export default function UserDetail() {
               </div>
             ))}</div>}
             <div className="flex" style={{ marginTop: 14 }}>
-              <Btn variant="success" icon="check" size="sm" onClick={() => decide('verified')} disabled={verification === 'verified'}>Approve</Btn>
-              <Btn variant="soft-danger" icon="x" size="sm" onClick={() => setReject({ note: '' })}>Reject</Btn>
+              <Btn variant="success" icon="check" size="sm" onClick={() => decide('verified')} disabled={!hasPending}>Approve</Btn>
+              <Btn variant="soft-danger" icon="x" size="sm" onClick={() => setReject({ note: '' })} disabled={!hasPending}>Reject</Btn>
             </div>
           </Card>
 

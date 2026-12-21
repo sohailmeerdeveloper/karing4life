@@ -15,6 +15,8 @@ def serve(route):
     req = route.request
     path = urlparse(req.url).path
     if path.endswith('/admin_verify'):
+        if sorted(req.post_data_json['p_expected_ids']) != sorted(d['id'] for d in docs):
+            return route.fulfill(status=409, json={'code': 'PT409', 'message': 'Documents changed.'}, headers=cors)
         decisions.append(req.post_data_json)
     if path.endswith('/verification_documents'):
         if req.method == 'POST':

@@ -81,8 +81,16 @@ test('multi-role marketplace workflows against the schema and migrations', async
   await run(`insert into verification_documents(user_id,doc_type,file_path) values(auth.uid(),'degree','test.pdf');
     update social_worker_profiles set verification='pending' where user_id=auth.uid()`);
   assert.ok(await post('socialworker'));
+  const firstDoc = await val("select id from verification_documents where status='pending'");
+  const review = (idsSeen, decision='verified') => val(`select admin_verify('${ids.socialworker}','socialworker','${decision}',
+    array[${idsSeen.map(id => "'"+id+"'").join(',')}]::uuid[], 'QA unreadable')`);
+  await assert.rejects(review([firstDoc]), /Admins only/);
   await as('admin');
-  await run(`select admin_verify('${ids.socialworker}','socialworker','rejected','QA unreadable')`);
+  assert.equal(await val("select to_regprocedure('public.admin_verify(uuid,text,text,text)')"), null);
+  await assert.rejects(review([]), /Documents changed/);
+  await assert.rejects(review([firstDoc, firstDoc]), /Documents changed/);
+  await review([firstDoc], 'rejected');
+  await assert.rejects(review([firstDoc]), /Documents changed/);
   await as('socialworker');
   assert.equal(await val("select note from verification_documents where user_id=auth.uid() and status='rejected'"),'QA unreadable');
   const submit = `insert into verification_documents(user_id,doc_type,file_path) values(auth.uid(),'degree','replacement.pdf');
@@ -100,10 +108,15 @@ test('multi-role marketplace workflows against the schema and migrations', async
   await as('caregiver');
   assert.equal(await val(`select count(*)::int from kk_thread('${listing}')`),0);
   await as('admin');
-  await run(`select admin_verify('${ids.socialworker}','socialworker','verified',null)`);
+  const replacement = await val("select id from verification_documents where status='pending'");
+  await assert.rejects(review([firstDoc]), /Documents changed/);
+  await review([replacement]);
+  await assert.rejects(review([replacement], 'rejected'), /Documents changed/);
+
   assert.equal(await val(`select verification from social_worker_profiles where user_id='${ids.socialworker}'`),'verified');
   assert.equal(await val(`select count(*)::int from admin_logs where target_id='${ids.socialworker}' and action in ('verify_verified','verify_rejected')`),2);
   await as('socialworker');
+  assert.equal(await val("select count(*)::int from notifications where kind='verification'"),2);
   await run("delete from verification_documents where user_id=auth.uid() and status='pending'");
   assert.equal(await val("select count(*)::int from verification_documents where user_id=auth.uid() and status='approved'"),1);
   await as('family');
