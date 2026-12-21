@@ -6,7 +6,7 @@ from pathlib import Path
 import review_test as site
 from playwright.sync_api import sync_playwright, expect
 
-docs, objects = [], {}
+docs, objects, decisions = [], {}, []
 failure = None
 cors = {'access-control-allow-origin': '*'}
 
@@ -14,6 +14,8 @@ cors = {'access-control-allow-origin': '*'}
 def serve(route):
     req = route.request
     path = urlparse(req.url).path
+    if path.endswith('/admin_verify'):
+        decisions.append(req.post_data_json)
     if path.endswith('/verification_documents'):
         if req.method == 'POST':
             if failure == 'database':
@@ -113,6 +115,14 @@ def run(browser, width):
     site.fits(page)
     preview(page, 'Open document')
     preview(page, 'Open document', 1)
+    docs.pop()  # The uploader removed a file while the queue was open.
+    page.get_by_role('button', name='Approve', exact=True).click()
+    expect(page.locator('.doc-row')).to_have_count(1)
+    assert not decisions, 'Submitted a decision for a stale set of documents'
+    page.get_by_text('Documents changed', exact=True).wait_for()
+    page.get_by_role('button', name='Approve', exact=True).click()
+    page.get_by_text('Local Test is verified', exact=True).wait_for()
+    assert len(decisions) == 1 and decisions.pop()['p_decision'] == 'verified'
     ctx.close()
     assert not site.errors
     objects.clear()

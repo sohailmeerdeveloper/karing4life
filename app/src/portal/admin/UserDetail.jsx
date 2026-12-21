@@ -11,6 +11,7 @@ import { ROLE_BADGE, setUserStatus, deleteUser } from './Users.jsx';
 import { DOC_LABEL, signedUrl } from '../pages/Verification.jsx';
 import { PaymentTable } from '../pages/Billing.jsx';
 import { postState } from '../PostCard.jsx';
+import { reviewDocuments } from './reviewDocuments.js';
 
 export default function UserDetail() {
   const { contact_pack_size: packSize } = useSettings();
@@ -46,7 +47,12 @@ export default function UserDetail() {
   const verification = (cg || ag || sw || fam)?.verification;
 
   const decide = async (decision, note) => {
-    const { error } = await supabase.rpc('admin_verify', { uid: id, p_kind: verifyKind, p_decision: decision, p_note: note || null });
+    const { error, stale } = await reviewDocuments(docs, { uid: id, p_kind: verifyKind, p_decision: decision, p_note: note || null });
+    if (stale) {
+      setReject(null);
+      toast.error('Documents changed', 'Review the updated submission before deciding.');
+      return reload();
+    }
     if (error) { toast.error('Couldn’t update', errText(error)); return; }
     fetch('/api/notify-emails', { method: 'POST' }).catch(() => {});   // email the member now
     toast(decision === 'verified' ? 'Verified' : 'Marked as needing another look', 'The member has been notified.'); setReject(null); reload(true);

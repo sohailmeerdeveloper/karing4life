@@ -7,6 +7,7 @@ import { usePortal } from '../context.jsx';
 import { LoadFailure, Avatar, Badge, Btn, Card, Empty, Field, IconBtn, Modal, PageHead, Seg, Skel, timeAgo } from '../ui.jsx';
 import { DOC_LABEL, signedUrl } from '../pages/Verification.jsx';
 import { ROLE_BADGE } from './Users.jsx';
+import { reviewDocuments } from './reviewDocuments.js';
 
 /** One card per member with pending documents. Approve or ask for another document. */
 export default function VerifyQueue() {
@@ -35,8 +36,13 @@ export default function VerifyQueue() {
   const kindOf = (m) => (m.cg ? 'caregiver' : m.ag ? 'agency' : m.sw ? 'socialworker' : 'family');
   const decide = async (m, decision, note) => {
     setBusy(m.p.id + decision);
-    const { error } = await supabase.rpc('admin_verify', { uid: m.p.id, p_kind: kindOf(m), p_decision: decision, p_note: note || null });
+    const { error, stale } = await reviewDocuments(m.docs, { uid: m.p.id, p_kind: kindOf(m), p_decision: decision, p_note: note || null });
     setBusy('');
+    if (stale) {
+      setReject(null);
+      toast.error('Documents changed', 'Review the updated submission before deciding.');
+      return reload();
+    }
     if (error) { toast.error('Couldn’t update', errText(error)); return; }
     fetch('/api/notify-emails', { method: 'POST' }).catch(() => {});   // email the member now
     toast(decision === 'verified' ? `${m.p.full_name} is verified` : 'Sent back to the member', 'They’ve been notified.');
