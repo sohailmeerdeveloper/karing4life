@@ -27,7 +27,7 @@ export function VerifyCodeHost() {
   useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
   async function send(email) {
-    if (wait > 0) return;
+    if (wait > 0) { setErr('Use the previous code or wait to resend.'); return; }
     setState('sending'); setErr('');
     let cap;
     try { cap = await captcha(); } catch (e) { setState(''); setErr(e.message); return; }
@@ -46,6 +46,7 @@ export function VerifyCodeHost() {
   const close = (ok) => { req?.res(ok); setReq(null); };
   const submit = async (e) => {
     e?.preventDefault();
+    if (state) return;
     const token = code.replace(/\D/g, '');
     if (token.length < 6) { setErr('Enter the code from the email.'); return; }
     setState('checking'); setErr('');
@@ -59,14 +60,14 @@ export function VerifyCodeHost() {
     <Modal open={!!req} onClose={() => close(false)} size="sm"
       footer={<>
         <Btn variant="ghost" onClick={() => close(false)}>Cancel</Btn>
-        <Btn variant="success" icon="check" loading={state === 'checking'} onClick={submit}>Confirm</Btn>
+        <Btn variant="success" icon="check" loading={state === 'checking'} disabled={!!state} onClick={submit}>Confirm</Btn>
       </>}>
       {req && (
         <form onSubmit={submit}>
           <div className="confirm-ic info"><PIcon name="mail" /></div>
           <h2 className="confirm-t">Confirm it’s you</h2>
           <p className="confirm-s">
-            {state === 'sending' ? 'Sending a code to ' : 'We just sent a code to '}<strong>{mask(req.email)}</strong>.
+            {state === 'sending' ? 'Sending a code to ' : 'Verification email address: '}<strong>{mask(req.email)}</strong>.
             {' '}Enter it below to {req.action || 'confirm this change'}.
           </p>
           <label className="sr-only" htmlFor="vc-code">Verification code</label>

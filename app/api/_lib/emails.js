@@ -273,7 +273,10 @@ export function deletionEmail() {
   const subject = 'Your Karing4Life account has been deleted';
   const url = SITE + '/contact';
   const red = '#b42330';
-  const detail = 'Your account has been permanently deleted. You can no longer sign in or access your profile and messages.';
+  const available = new Date(Date.now() + 168 * 3600000 + 60000).toLocaleString('en-US', {
+    timeZone: 'America/New_York', dateStyle: 'long', timeStyle: 'short',
+  });
+  const detail = 'Your account has been permanently deleted. You can no longer sign in or access your profile and messages. After the seven-day waiting period, you can register again with this email on ' + available + ' (New York time).';
   const help = 'If you did not expect this change, please contact our team through the website. Never share your password or a sign-in code.';
   return {
     subject,

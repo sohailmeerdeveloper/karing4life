@@ -32,7 +32,7 @@ const getFaq = (settings) => ({
   account: ['lock', 'Account & safety', [
     ['How do I report someone?', 'Use the flag button on any profile, post or conversation. Reports go straight to our team and the other member isn’t told who reported them.'],
     ['Can I block someone?', 'Yes. Block anyone from the conversation screen and neither of you can message the other until you unblock.'],
-    ['How do I delete my account?', 'Go to Settings in your portal and choose Delete account, or email info@karing4life.com.'],
+    ['How do I delete my account?', 'Choose Delete account in Settings and enter your email code. Track or withdraw your request there until processing begins. We aim to finish within seven days after reviewing billing. After deletion, wait seven days to register with the same email. For help, contact info@karing4life.com.'],
   ]],
 });
 

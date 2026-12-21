@@ -1,6 +1,6 @@
 import { useSettings } from '../lib/settings.jsx';
 import { useEffect, useState } from 'react';
-import { useTitle, useQuery, store, REDUCED } from '../lib/hooks.js';
+import { useTitle, useQuery, REDUCED } from '../lib/hooks.js';
 import { CtaBand, Icon } from '../components/bits.jsx';
 import { GROUPS, REGIONS, R, money } from '../data/data.js';
 import { toast } from '../lib/toast.jsx';
@@ -9,10 +9,9 @@ import { useAuth } from '../lib/auth.jsx';
 import { PRELAUNCH } from '../lib/config.js';
 import { openPrelaunch } from '../lib/prelaunch.js';
 
-function MemPicker() {
+function MemPicker({ region }) {
   const settings = useSettings();
-  const params = useQuery();
-  const [sel, setSel] = useState(() => (store('k4l-regions') || []).filter((k) => R[k]));
+  const [sel, setSel] = useState(() => region ? [region] : []);
   const navigate = useNavigate();
   const { user, roles } = useAuth();
   // The trial starts with a caregiver account, so this button leads there instead of
@@ -21,16 +20,13 @@ function MemPicker() {
     if (user && roles.includes('caregiver')) { navigate('/portal/caregiver/regions'); return; }
     if (user) { toast.info('The free trial is for caregiver accounts', 'Your account doesn’t include a caregiver profile. Contact us if you’d like one.'); return; }
     if (PRELAUNCH) { openPrelaunch('signup'); return; }
-    const first = REGIONS.find((r) => sel.includes(r.key));
-    navigate('/join?role=caregiver' + (first ? '&region=' + first.key : ''));
+    navigate('/join?role=caregiver&region=' + encodeURIComponent(sel.join(',')));
   };
-  useEffect(() => { store('k4l-regions', sel); }, [sel]);
   useEffect(() => {
-    if (params.region && R[params.region]) {
-      setSel((s) => (s.includes(params.region) ? s : [...s, params.region]));
-      setTimeout(() => document.getElementById('mem-' + params.region)?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }), 80);
-    }
-  }, [params.region]);
+    if (!region) return;
+    const timer = setTimeout(() => document.getElementById('mem-' + region)?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }), 80);
+    return () => clearTimeout(timer);
+  }, [region]);
   const toggle = (k, on) => setSel((s) => { const has = s.includes(k); if (on == null) on = !has; return on ? (has ? s : [...s, k]) : s.filter((x) => x !== k); });
   const n = sel.length, total = n * settings.caregiver_region_price;
   return (
@@ -77,6 +73,7 @@ function MemPicker() {
 }
 
 export default function MembershipPage() {
+  const { region } = useQuery();
   const settings = useSettings();
   useTitle('Caregiver Membership · Karing4Life');
   return (
@@ -114,7 +111,7 @@ export default function MembershipPage() {
     </section>
     <section className="section-tight flow">
       <div className="container">
-        <MemPicker />
+        <MemPicker key={region} region={Object.hasOwn(R, region) ? region : null} />
       </div>
     </section>
     <section className="section section-white screen" aria-labelledby="faq-mem">

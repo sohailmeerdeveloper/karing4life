@@ -9,12 +9,13 @@ import { ROLE_BADGE } from './Users.jsx';
 export default function AdminHome() {
   const { base, counts } = usePortal();
   const { data, loading, reload } = useAsync(async () => {
-    const [stats, users, logs] = await Promise.all([
+    const [stats, users, logs, requests] = await Promise.all([
       q(supabase.rpc('admin_stats')),
       q(supabase.rpc('admin_users', { f: {} })),
       q(supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(6)),
+      supabase.from('deletion_requests').select('user_id', { head: true, count: 'exact' }),
     ]);
-    return { s: stats, users: users.slice(0, 6), logs };
+    return { requests: requests.count, s: stats, users: users.slice(0, 6), logs };
   }, []);
   const s = data?.s;
   const usd = (c, short) => (short ? '$' + Math.round(c / 100) : money(c));
@@ -23,6 +24,7 @@ export default function AdminHome() {
     <>
       <PageHead title="Overview" sub="Everything happening on Karing4Life at a glance." actions={<Btn variant="ghost" icon="refresh" onClick={() => reload()}>Refresh</Btn>} />
       {loading && !s ? <Skel h={128} n={2} /> : (<>
+        {!!data.requests && <Link className="link-s" to={base + '/users'}>Review deletion requests ({data.requests})</Link>}
         <div className="stats">
           <Stat icon="users" label="Members" value={s.users} hint={`+${s.new_7d} this week`} to={base + '/users'} />
           <Stat icon="dollar" label="Revenue, last 30 days" value={money(s.revenue_30d_cents)} hint={s.refunded_30d_cents ? `${money(s.refunded_30d_cents)} refunded` : 'No refunds'} tone="ok" to={base + '/revenue'} />

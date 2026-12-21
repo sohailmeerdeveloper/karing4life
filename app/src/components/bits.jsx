@@ -76,8 +76,8 @@ export function RegionCloud() {
   return <>{REGIONS.map((r) => <span key={r.key} className="chip"><Icon name="pin" className="i-sm" />{r.name}</span>)}</>;
 }
 
-export function RegionChips({ prefix }) {
-  return <>{REGIONS.map((r) => <label key={r.key} className="chk-chip"><input type="checkbox" name={prefix + 'reg'} value={r.key} /><span>{r.name}</span></label>)}</>;
+export function RegionChips({ prefix, selected = [] }) {
+  return <>{REGIONS.map((r) => <label key={r.key} className="chk-chip"><input type="checkbox" name={prefix + 'reg'} defaultChecked={selected.includes(r.key)} value={r.key} /><span>{r.name}</span></label>)}</>;
 }
 
 /* ---- "How it works" toggle + steps share state per id ---- */

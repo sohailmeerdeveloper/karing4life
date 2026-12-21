@@ -9,7 +9,7 @@ import { adminDb, runInstantEmails, runPostDigest } from './_lib/notify.js';
 export async function runDaily() {
   const db = adminDb();
   const out = {};
-  for (const [name, job] of [['digest', () => runPostDigest(db)], ['license', () => runLicenseReminders()], ['instant', () => runInstantEmails(db)]]) {
+  for (const [name, job] of [['holds', () => db.rpc('purge_email_holds').throwOnError().then(() => 'ok')], ['digest', () => runPostDigest(db)], ['license', () => runLicenseReminders()], ['instant', () => runInstantEmails(db)]]) {
     try { out[name] = await job(); } catch (e) { out[name] = { error: e?.message || String(e) }; console.error(`daily-emails ${name}:`, e?.message || e); }
   }
   console.log('daily-emails', JSON.stringify(out));

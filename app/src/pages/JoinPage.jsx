@@ -62,11 +62,10 @@ export default function JoinPage() {
     const t = setTimeout(() => openPrelaunch('signup'), 150);
     return () => clearTimeout(t);
   }, [ready, user, params.role]);
-  const region = R[params.region] ? params.region : '';
+  const regions = (params.region || '').split(',').filter(k => Object.hasOwn(R, k));
+  const region = regions[0] || '';
   const care = (params.care || '').split(',');
   const copy = getRoleCopy(settings)[role];
-  // pre-tick the region chip passed in the URL
-  useEffect(() => { if (region) formRef.current?.querySelectorAll(`input[value="${region}"]`).forEach((c) => { c.checked = true; }); }, [formKey, role, region]);
   const [errs, setErrs] = useState({});
   useEffect(() => setErrs({}), [formKey, role]);
   // a field's message goes away as soon as it's edited
@@ -114,9 +113,9 @@ export default function JoinPage() {
       options: { ...cap, emailRedirectTo: window.location.origin + '/portal', data: metadata },
     });
     setBusy(false);
-    if (error) { toast.error('Couldn’t create your account', errText(error)); return; }
+    if (error) { toast.error('Couldn’t create your account', /database error saving new user/i.test(error.message) ? 'If your account was recently deleted, you must wait seven days from deletion before registering again. Check your deletion email for the date or contact info@karing4life.com.' : errText(error)); return; }
     if (data.session) { toast('Account created', NEXT[role]); navigate('/portal/' + role + '/onboarding'); }
-    else toast('Check your email', 'Click the link we sent to confirm your address, then sign in.', 'confirmation');
+    else toast('Check your email', 'If this is a new account, follow the confirmation link. Already registered? Sign in or reset your password.', 'confirmation');
     form.reset();
     setFormKey(key => key + 1);
   };
@@ -259,7 +258,7 @@ export default function JoinPage() {
                 </div>
                 <div className="field full">
                   <span className="label" id="gRegLbl">Regions you serve</span>
-                  <div className="check-chips" role="group" aria-labelledby="gRegLbl"><RegionChips prefix="g" /></div>
+                  <div className="check-chips" role="group" aria-labelledby="gRegLbl"><RegionChips prefix="g" selected={regions} /></div>
                   <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-sparkle" /></svg>Your chosen regions are free for your first {settings.caregiver_trial_days} days. Then {money(settings.caregiver_region_price)} a month per region.</div>
                 </div>
               </div>
@@ -283,7 +282,7 @@ export default function JoinPage() {
                 </div>
                 <div className="field full">
                   <span className="label" id="aRegLbl">Regions you hire in</span>
-                  <div className="check-chips" role="group" aria-labelledby="aRegLbl"><RegionChips prefix="a" /></div>
+                  <div className="check-chips" role="group" aria-labelledby="aRegLbl"><RegionChips prefix="a" selected={regions} /></div>
                   <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-info" /></svg>{money(settings.agency_region_price)} a month per region. Agency accounts can't see family requests.</div>
                 </div>
               </div>

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth.jsx';
-import { supabase, errText } from '../../lib/supabase.js';
+import { supabase, q, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { RegionOptions } from '../../components/bits.jsx';
 import { Avatar, Btn, Card, Field, PageHead, Switch, confirm } from '../ui.jsx';
 import { usePortal } from '../context.jsx';
-import { SUPPORT_EMAIL } from '../../lib/config.js';
+import { useAsync } from '../../lib/useAsync.js';
 import { compressImage, PRESETS } from '../../lib/media.js';
 import { verifyIdentity } from '../VerifyCode.jsx';
 
@@ -92,9 +92,28 @@ export default function Settings() {
     setNewEmail(null);
     toast('Almost done', `We sent a confirmation link to ${to} and to your current address. Click both to finish the change.`);
   };
+  const { data: pending, loading, error: unavailable, reload } = useAsync(() =>
+    q(supabase.from('deletion_requests').select('requested_at,processing').eq('user_id', me).maybeSingle()), [me]);
   const requestDelete = async () => {
-    if (!(await confirm({ title: 'Delete your account?', body: 'We’ll ask our team to delete your account and data within 7 days. Active subscriptions are cancelled first.', confirm: 'Request deletion' }))) return;
-    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Delete my Karing4Life account')}&body=${encodeURIComponent('Please delete the account for ' + user.email)}`;
+    const withdraw = !!pending;
+    if (!withdraw && !(await confirm({
+      title: 'Request permanent deletion?',
+      body: 'Confirm with a code sent to your email. Our team will review billing before removing all your roles, posts, conversations and uploads. You can withdraw until processing starts. After deletion, you must wait seven days to register again with this email.',
+      confirm: 'Send verification code',
+    }))) return;
+    setBusy('delete');
+    try {
+      if (!withdraw && !(await verifyIdentity({ email: user.email, action: 'request permanent account deletion' }))) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user.id !== me) throw new Error();
+      await q(supabase.rpc('set_deletion_request', { withdraw }));
+      toast(withdraw ? 'Request withdrawn' : 'Deletion requested', withdraw ? 'Your account will stay open.' : 'Track your request here in Settings.');
+    } catch {
+      toast.error('Change not confirmed', 'Check the status below or contact info@karing4life.com.');
+    } finally {
+      await reload();
+      setBusy('');
+    }
   };
 
   return (
@@ -145,7 +164,13 @@ export default function Settings() {
           </Card>
           <Card title="Account" icon="settings">
             <div className="set-row"><div><strong>Sign out</strong><span className="sub">On this device</span></div><Btn variant="ghost" icon="logout" onClick={signOut}>Sign out</Btn></div>
-            <div className="set-row"><div><strong>Delete account</strong><span className="sub">Permanently remove your account and data</span></div><Btn variant="soft-danger" onClick={requestDelete}>Delete…</Btn></div>
+            <div className="set-row"><div><strong>{pending ? 'Deletion requested' : 'Delete account'}</strong>
+              <span className="sub" role="status">{unavailable ? 'Unable to check status. Contact info@karing4life.com.' : loading ? 'Checking status…' :
+                pending?.processing ? 'Processing. Contact info@karing4life.com for help.' :
+                pending ? 'Requested ' + new Date(pending.requested_at).toLocaleDateString() + '. Your account stays active during review. We aim to complete requests within seven days.' :
+                'Request permanent removal of your account and data.'}</span></div>
+              {!pending?.processing && <Btn variant={pending ? 'ghost' : 'soft-danger'} disabled={!!busy || loading} onClick={unavailable ? () => reload() : requestDelete}>{unavailable ? 'Retry' : pending ? 'Withdraw request' : 'Delete…'}</Btn>}
+            </div>
           </Card>
         </div>
       </div>

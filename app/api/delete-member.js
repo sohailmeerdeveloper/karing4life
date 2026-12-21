@@ -7,7 +7,7 @@ const reply = (status, body = {}) => Response.json(body, { status, headers: { 'C
 export async function POST(request) {
   const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization'))?.[1];
   if (!token || token.length > 4096) return reply(401);
-  const uid = (await request.json().catch(() => null))?.uid;
+  const { uid, requestedAt = null } = await request.json().catch(() => null) || {};
   if (typeof uid !== 'string' || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(uid)) return reply(400);
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
@@ -21,6 +21,15 @@ export async function POST(request) {
   if (lookup || !user) return reply(lookup?.status === 404 ? 404 : 502);
   const notify = user.email_confirmed_at && user.email && !isTestMailbox(user.email);
   if (notify && !emailConfigured()) return reply(503);
+  const { data: files, error: blocked } = await caller.rpc('prepare_member_deletion', { target: uid, expected: requestedAt });
+  if (blocked || !Array.isArray(files)) return reply(409, { reason: blocked?.message === 'Resolve billing first' ? 'billing' : 'changed' });
+  for (const bucket of ['avatars', 'verification']) {
+    const paths = files.filter(f => f.bucket === bucket && f.path.startsWith(uid + '/')).map(f => f.path);
+    while (paths.length) {
+      const { error: failed } = await db.storage.from(bucket).remove(paths.splice(0, 100));
+      if (failed) return reply(502, { reason: 'storage' });
+    }
+  }
   const result = await caller.rpc('admin_delete_user', { uid });
   if (result.error) return reply(409);
   if (!notify) return reply(200, { receipt: 'skipped' });

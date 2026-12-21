@@ -24,9 +24,13 @@ export async function deleteUser(u) {
     const response = await fetch('/api/delete-member', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ uid: u.id }),
+      body: JSON.stringify({ uid: u.id, requestedAt: u.requested_at }),
     });
-    const { receipt } = await response.json();
+    const { receipt, reason } = await response.json();
+    if (reason) {
+      toast.error('Deletion paused', reason === 'billing' ? 'Resolve Stripe billing first.' : reason === 'storage' ? 'Some files could not be removed. Retry to finish cleanup.' : 'Refresh and check that the request is still pending.');
+      return false;
+    }
     if (!response.ok || !receipt) throw new Error();
     if (receipt === 'failed') toast.error('Member deleted', 'The confirmation email could not be sent.');
     else toast('Member deleted', receipt === 'accepted' ? 'Confirmation email queued.' : 'No eligible email address.');
@@ -47,6 +51,8 @@ function csv(rows) {
 export default function Users() {
   const { me, base } = usePortal();
   const navigate = useNavigate();
+  const queue = useAsync(() => q(supabase.from('deletion_requests')
+    .select('user_id,requested_at,processing,profiles(full_name)').order('requested_at')), []);
   const [f, setF] = useState({ q: '', role: '', status: '' });
   const [dq, setDq] = useState(f);
   useEffect(() => { const t = setTimeout(() => setDq(f), 250); return () => clearTimeout(t); }, [f]);
@@ -56,13 +62,25 @@ export default function Users() {
     <>
       <PageHead title="Users" sub="Search every member, open their details, verify, suspend or delete." help="Click a row to see everything about a member."
         actions={<Btn variant="ghost" icon="download" disabled={!data?.length} onClick={() => csv(data)}>Export CSV</Btn>} />
+      {queue.error && <p role="alert">Could not load deletion requests. <button onClick={() => queue.reload()}>Retry</button></p>}
+      {!!queue.data?.length && <Card title="Account deletion requests">
+        <p>Check billing before deleting. Processing requests may need a cleanup retry.</p>
+        {queue.data.map(r => {
+          const member = { id: r.user_id, full_name: r.profiles?.full_name || r.user_id, requested_at: r.requested_at };
+          return <div className="set-row" key={member.id}>
+            <Btn variant="ghost" to={base + '/users/' + member.id}>{member.full_name}</Btn>
+            <span>{fmtDate(r.requested_at)} · {r.processing ? 'Processing' : 'Pending'}</span>
+            <Btn variant="soft-danger" onClick={async () => { await deleteUser(member); queue.reload(); reload(true); }}>Delete…</Btn>
+          </div>;
+        })}
+      </Card>}
       <div className="toolbar">
         <div className="pin-ic"><PIcon name="search" /><input className="pin" placeholder="Name, email or business" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} aria-label="Search users" /></div>
         <select className="psel" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} aria-label="Role"><option value="">All roles</option>{Object.entries(ROLE_BADGE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <select className="psel" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option></select>
       </div>
       <Card flush>
-        {loading && !data ? <div style={{ padding: 18 }}><Skel h={48} n={5} /></div> : !data.length ? <Empty icon="users" title="No members match" /> : (
+        {loading && !data ? <div style={{ padding: 18 }}><Skel h={48} n={5} /></div> : !data ? <p role="alert">Unable to load users.</p> : !data.length ? <Empty icon="users" title="No members match" /> : (
           <div className="tbl-wrap"><table className="tbl stackable">
             <thead><tr><th>Member</th><th>Role</th><th>Verification</th><th>Region</th><th>Joined</th><th>Last seen</th><th /></tr></thead>
             <tbody>{data.map((u) => {
@@ -81,7 +99,7 @@ export default function Users() {
                       {u.id !== me && (u.status === 'active'
                         ? <IconBtn icon="ban" size="sm" tone="danger" label="Suspend" onClick={async () => { if (await setUserStatus(u, 'suspended')) reload(true); }} />
                         : <IconBtn icon="undo" size="sm" tone="success" label="Reactivate" onClick={async () => { if (await setUserStatus(u, 'active')) reload(true); }} />)}
-                      {u.id !== me && <TrashBtn size="sm" label="Delete member" tipPos="left" onClick={async () => { if (await deleteUser(u)) reload(true); }} />}
+                      {u.id !== me && <TrashBtn size="sm" label="Delete member" tipPos="left" onClick={async () => { if (await deleteUser(u)) { reload(true); queue.reload(); } }} />}
                     </div>
                   </td>
                 </tr>
