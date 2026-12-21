@@ -4,7 +4,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Btn, Card, Empty, IconBtn, Notice, PageHead, Seg, Skel, TrashBtn, confirm, fmtDate } from '../ui.jsx';
+import { LoadFailure, Btn, Card, Empty, IconBtn, Notice, PageHead, Seg, Skel, TrashBtn, confirm, fmtDate } from '../ui.jsx';
 import PostCard, { postState } from '../PostCard.jsx';
 
 /** When the member last posted a care request as `kind` (family or social worker). Uses the post
@@ -36,7 +36,7 @@ export default function MyPosts() {
   const kind = role;   // 'agency' | 'family' | 'socialworker' (posts.kind matches the portal)
   const path = base + (isAgency ? '/jobs' : '/requests');
   const [tab, setTab] = useState('open');
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const posts = await q(supabase.from('posts').select('*').eq('author_id', me).eq('kind', kind).order('created_at', { ascending: false }));
     const ids = posts.map((p) => p.id);
     const [convs, quotas, regions, logged] = await Promise.all([
@@ -74,6 +74,7 @@ export default function MyPosts() {
     : noRegions ? <span data-tip="Subscribe to a region first"><Btn variant="accent" icon="plus" disabled>New job post</Btn></span>
     : <Btn variant="accent" icon="plus" to={path + '/new'}>{isAgency ? 'New job post' : 'New request'}</Btn>;
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title={isAgency ? 'Job posts' : role === 'socialworker' ? 'Care requests' : 'My care requests'}

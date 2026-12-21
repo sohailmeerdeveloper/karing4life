@@ -15,8 +15,8 @@ import { openPrelaunch } from '../lib/prelaunch.js';
 import { GoogleButton } from '../components/GoogleButton.jsx';
 import { useAuth } from '../lib/auth.jsx';
 
-const MISSING = { jName: 'Enter your full name.', jEmail: 'Enter your email address.', jPw: 'Choose a password.', fCity: 'Enter the town or city.', fZip: 'Enter the ZIP code.',
-  fReg: 'Choose the region where care is needed.', aBiz: 'Enter the business name.', aEin: 'Enter your EIN.', gCred: 'Choose your primary credential.', aWeb: 'Enter your website.', aContact: 'Enter the business contact’s name.',
+const MISSING = { jName: 'Enter your full name.', jEmail: 'Enter your email address.', jPw: 'Choose a password.',
+  fReg: 'Choose the region where care is needed.', aBiz: 'Enter the business name.', gCred: 'Choose your primary credential.',
   jTerms: 'Please accept the Terms of Service and Privacy Policy.' };
 /** The message to show under a field, or '' when it's fine. */
 function fieldError(el) {
@@ -26,15 +26,13 @@ function fieldError(el) {
   if (!v) return '';
   if (el.id === 'jPw' && (el.value.length < 8 || !(/[A-Za-z]/.test(el.value) && /\d/.test(el.value)))) return 'Use at least 8 characters, with letters and numbers.';
   if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That doesn’t look like an email address.';
-  if (el.id === 'fZip' && !/^\d{5}$/.test(v)) return 'Enter a 5-digit ZIP code.';
-  if (el.id === 'aEin' && !/^\d{2}-?\d{7}$/.test(v)) return 'Use the 9-digit format 12-3456789.';
   if (el.type === 'url' && !el.checkValidity()) return 'Enter the full address, like https://example.com.';
   return el.checkValidity() ? '' : 'Please check this field.';
 }
 /** Inline error under a field; screen readers hear it through aria-describedby. */
 const FieldErr = ({ id, errs }) => (errs[id] ? <div className="field-err" id={id + '-err'}>{errs[id]}</div> : null);
 
-const NEXT = { socialworker: 'Next you’ll upload your degree or license.', family: 'Next you’ll write your first care request.', caregiver: 'Next you’ll upload your license or ID for review.', agency: 'Next we’ll review your EIN, website and contact.' };
+const NEXT = { socialworker: 'Next you’ll upload your degree or license.', family: 'Next you’ll set up your care preferences.', caregiver: 'Next you’ll upload your license or ID for review.', agency: 'Next you’ll complete your company profile.' };
 
 export default function JoinPage() {
   const settings = useSettings();
@@ -113,7 +111,7 @@ export default function JoinPage() {
       options: { ...cap, emailRedirectTo: window.location.origin + '/portal', data: metadata },
     });
     setBusy(false);
-    if (error) { toast.error('Couldn’t create your account', /database error saving new user/i.test(error.message) ? 'If your account was recently deleted, you must wait seven days from deletion before registering again. Check your deletion email for the date or contact info@karing4life.com.' : errText(error)); return; }
+    if (error) { toast.error('Couldn’t create your account', /database error (saving|creating) new user/i.test(error.message) ? 'If your account was recently deleted, you must wait seven days from deletion before registering again. Check your deletion email for the date or contact info@karing4life.com.' : errText(error)); return; }
     if (data.session) { toast('Account created', NEXT[role]); navigate('/portal/' + role + '/onboarding'); }
     else toast('Check your email', 'If this is a new account, follow the confirmation link. Already registered? Sign in or reset your password.', 'confirmation');
     form.reset();
@@ -184,16 +182,7 @@ export default function JoinPage() {
               {role === 'family' && (
               <div className="role-fields active" data-role="family">
                 <div className="fieldset-title">Where care is needed</div>
-                <div className="field full">
-                  <label htmlFor="fAddr">Street address <span className="muted" style={{ fontWeight: '500' }}>(optional)</span></label>
-                  <input className="input" id="fAddr" autoComplete="street-address" />
-                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-lock" /></svg>Private. Used only to place your request in the right region. Never shown to anyone.</div>
-                </div>
-                <div className="field"><label htmlFor="fCity">Town or city</label><input className="input" id="fCity" required autoComplete="address-level2" /><FieldErr id="fCity" errs={errs} /></div>
-                <div className="field">
-                  <label htmlFor="fZip">ZIP code</label>
-                  <input className="input" id="fZip" required inputMode="numeric" autoComplete="postal-code" maxLength="5" pattern="[0-9]{5}" /><FieldErr id="fZip" errs={errs} />
-                </div>
+                <div className="field full hint">Add your town and private address in your portal after confirming your email.</div>
                 <div className="field full"><label htmlFor="fReg">Region</label><select className="select" id="fReg" required defaultValue={region}><RegionOptions any="Select a region" /></select><FieldErr id="fReg" errs={errs} /></div>
                 <div className="field full signup-care">
                   <span className="label">Care needed</span>
@@ -246,16 +235,7 @@ export default function JoinPage() {
                   <SignupCredential />
                   <FieldErr id="gCred" errs={errs} />
                 </div>
-                <div className="field">
-                  <label htmlFor="gLic">License number <span className="muted" style={{ fontWeight: '500' }}>(if licensed)</span></label>
-                  <input className="input" id="gLic" />
-                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>You'll upload a copy, or a government ID, after sign-up.</div>
-                </div>
-                <div className="field"><label htmlFor="gRate">Hourly rate (from)</label><input className="input" id="gRate" inputMode="decimal" placeholder="$28" /></div>
-                <div className="field">
-                  <label htmlFor="gStatus">Status</label>
-                  <select className="select" id="gStatus"><option>Available: open for regular work</option><option>Fill-in: shifts or a few days</option></select>
-                </div>
+                <div className="field hint">After confirming your email, add your license details, rate and availability in your profile.</div>
                 <div className="field full">
                   <span className="label" id="gRegLbl">Regions you serve</span>
                   <div className="check-chips" role="group" aria-labelledby="gRegLbl"><RegionChips prefix="g" selected={regions} /></div>
@@ -267,24 +247,7 @@ export default function JoinPage() {
               <div className="role-fields active" data-role="agency">
                 <div className="fieldset-title">Business details</div>
                 <div className="field full"><label htmlFor="aBiz">Business name</label><input className="input" id="aBiz" required autoComplete="organization" /><FieldErr id="aBiz" errs={errs} /></div>
-                <div className="field"><label htmlFor="aEin">EIN</label><input className="input" id="aEin" required placeholder="12-3456789" inputMode="numeric" /><FieldErr id="aEin" errs={errs} /></div>
-                <div className="field"><label htmlFor="aWeb">Website</label><input className="input" id="aWeb" required type="url" placeholder="https://" /><FieldErr id="aWeb" errs={errs} /></div>
-                <div className="field"><label htmlFor="aContact">Business contact name</label><input className="input" id="aContact" required /><FieldErr id="aContact" errs={errs} /></div>
-                <div className="field">
-                  <label htmlFor="aType">Type</label>
-                  <select className="select" id="aType">
-                    <option>Home care agency</option>
-                    <option>Nursing home</option>
-                    <option>Assisted living facility</option>
-                    <option>Hospital or clinic</option>
-                    <option>Other facility</option>
-                  </select>
-                </div>
-                <div className="field full">
-                  <span className="label" id="aRegLbl">Regions you hire in</span>
-                  <div className="check-chips" role="group" aria-labelledby="aRegLbl"><RegionChips prefix="a" selected={regions} /></div>
-                  <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-info" /></svg>{money(settings.agency_region_price)} a month per region. Agency accounts can't see family requests.</div>
-                </div>
+                <div className="field full hint">After confirming your email, finish your company profile with your business type, contact details, website and EIN. Choose hiring regions in your portal for {money(settings.agency_region_price)} a month per region.</div>
               </div>
               )}
               <div className="full" style={{ marginTop: '8px' }}>

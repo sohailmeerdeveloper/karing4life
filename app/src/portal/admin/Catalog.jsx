@@ -3,14 +3,14 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { syncCatalog } from '../../lib/catalog.js';
-import { Badge, Btn, Card, Field, IconBtn, Modal, PageHead, Seg, Skel, Switch, TrashBtn, confirm } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Field, IconBtn, Modal, PageHead, Seg, Skel, Switch, TrashBtn, confirm } from '../ui.jsx';
 import { GROUPS } from '../../data/data.js';
 
 export default function Catalog() {
   const [tab, setTab] = useState('regions');
   const [edit, setEdit] = useState(null);
   const [busy, setBusy] = useState(false);
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const [regions, cats, cgs, posts] = await Promise.all([
       q(supabase.from('regions').select('*').order('sort')),
       q(supabase.from('care_categories').select('*').order('sort')),
@@ -49,6 +49,7 @@ export default function Catalog() {
     toast('Deleted'); await syncCatalog(); reload(true);
   };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Regions & care types" sub="Rename regions, update their descriptions, and manage the care categories members can choose."

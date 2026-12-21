@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
-import { Btn, Card, Field, Notice, PageHead, Skel } from '../ui.jsx';
+import { LoadFailure, Btn, Card, Field, Notice, PageHead, Skel } from '../ui.jsx';
 
 const GROUPS = [
   ['Prices', 'dollar', [
@@ -25,7 +25,7 @@ const GROUPS = [
 ];
 
 export default function Platform() {
-  const { data, loading, reload } = useAsync(() => q(supabase.from('app_settings').select('*')), []);
+  const { data, loading, error: loadError, reload } = useAsync(() => q(supabase.from('app_settings').select('*')), []);
   const [v, setV] = useState({});
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (data) setV(Object.fromEntries(data.map((r) => [r.key, String(r.value)]))); }, [data]);
@@ -51,6 +51,7 @@ export default function Platform() {
     setBusy(false); toast('Settings saved', 'Open pages refresh within 30 seconds.'); reload(true);
   };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Platform settings" sub="Prices, quotas and limits. Changes apply immediately to new posts, contacts and purchases."

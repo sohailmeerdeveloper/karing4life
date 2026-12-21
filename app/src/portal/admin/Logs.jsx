@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
 import { supabase, q } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Card, Empty, PageHead, PIcon, Skel, fmtDate } from '../ui.jsx';
+import { LoadFailure, Card, Empty, PageHead, PIcon, Skel, fmtDate } from '../ui.jsx';
 import { loadMembers } from '../pages/Messages.jsx';
 
 const LABEL = (a) => a.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 export default function Logs() {
   const [text, setText] = useState('');
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const logs = await q(supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(500));
     return { logs, members: await loadMembers(logs.map((l) => l.admin_id)) };
   }, []);
   const list = useMemo(() => (data?.logs || []).filter((l) => !text || (l.action + JSON.stringify(l.details)).toLowerCase().includes(text.toLowerCase())), [data, text]);
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Activity log" sub="Every admin action, newest first. Useful when more than one person manages the site." />

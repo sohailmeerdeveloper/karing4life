@@ -4,7 +4,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Empty, IconBtn, Modal, PageHead, PIcon, Seg, Skel, TrashBtn, ScheduleView, CareTags, confirm, regionName, timeAgo } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Empty, IconBtn, Modal, PageHead, PIcon, Seg, Skel, TrashBtn, ScheduleView, CareTags, confirm, regionName, timeAgo } from '../ui.jsx';
 import { postState } from '../PostCard.jsx';
 import { loadMembers } from '../pages/Messages.jsx';
 import { RegionOptions } from '../../components/bits.jsx';
@@ -16,7 +16,7 @@ export default function AdminPosts() {
   const [text, setText] = useState('');
   const [region, setRegion] = useState('');
   const [view, setView] = useState(null);
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const posts = await q(supabase.from('posts').select('*').order('created_at', { ascending: false }).limit(500));
     return { posts, members: await loadMembers(posts.map((p) => p.author_id)) };
   }, []);
@@ -45,6 +45,7 @@ export default function AdminPosts() {
     <TrashBtn size="sm" label="Delete post" tipPos="left" onClick={() => del(p)} />
   </>);
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Posts" sub="Every care request and job post. Hide anything that breaks the rules; flagged posts were edited several times." />

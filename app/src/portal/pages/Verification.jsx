@@ -4,7 +4,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Field, FileDrop, Modal, Notice, PageHead, PIcon, Skel, TrashBtn, IconBtn, confirm, timeAgo } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Field, FileDrop, Modal, Notice, PageHead, PIcon, Skel, TrashBtn, IconBtn, confirm, timeAgo } from '../ui.jsx';
 import { LICENSED } from '../caregiver.jsx';
 import { SW_CRED } from '../nav.js';
 import { prepareDocument } from '../../lib/media.js';
@@ -78,14 +78,19 @@ export function useVerificationDocs() {
   const { me, role } = usePortal();
   const status = extra[role]?.verification || 'unverified';
   const [busy, setBusy] = useState('');
-  const { data: docs, loading, reload } = useAsync(() => q(supabase.from('verification_documents').select('*').eq('user_id', me).order('created_at', { ascending: false })), [me]);
+  const { data: docs, loading, error: loadError, reload } = useAsync(() => q(supabase.from('verification_documents').select('*').eq('user_id', me).order('created_at', { ascending: false })), [me]);
   const has = (t) => (docs || []).some((d) => d.doc_type === t && d.status !== 'rejected');
 
   const markPending = async () => {
     if (status === 'unverified' || status === 'rejected') {
-      await supabase.from(PROFILE_TABLE[role]).update({ verification: 'pending' }).eq('user_id', me);
+      const { error } = await supabase.from(PROFILE_TABLE[role]).update({ verification: 'pending' }).eq('user_id', me).select('user_id').single();
+      if (error) {
+        toast.error('Submission saved, but status didn’t update', 'Contact support before uploading again.');
+        return false;
+      }
     }
     await refresh();
+    return true;
   };
   const upload = async (type, file) => {
     setBusy(type);
@@ -97,20 +102,37 @@ export function useVerificationDocs() {
     if (up.error) { setBusy(''); toast.error('Upload failed', errText(up.error)); return; }
     const { error } = await supabase.from('verification_documents').insert({ user_id: me, doc_type: type, file_path: path });
     setBusy('');
-    if (error) { toast.error('Couldn’t save the document', errText(error)); return; }
-    await markPending(); reload(true);
+    if (error) {
+      // A lost response may still have committed. Only remove a confirmed orphan.
+      const check = await supabase.from('verification_documents').select('id').eq('user_id', me).eq('file_path', path).maybeSingle();
+      if (!check.error && !check.data) await supabase.storage.from('verification').remove([path]);
+      reload(true);
+      toast.error('Document save not confirmed', 'Check your uploads before trying again.');
+      return;
+    }
+    reload(true);
+    if (!(await markPending())) return;
     toast('Uploaded', 'Our team will review it, usually within 1–2 business days.');
     return true;
   };
   const remove = async (d) => {
     if (!(await confirm({ title: 'Remove this document?', body: 'You can upload a new one anytime.', confirm: 'Remove' }))) return;
-    if (d.file_path) await supabase.storage.from('verification').remove([d.file_path]);
-    const { error } = await supabase.from('verification_documents').delete().eq('id', d.id);
-    if (error) { toast.error('Couldn’t remove', errText(error)); return; }
+    // Review may have finished while the member had the confirmation open.
+    const { error } = await supabase.from('verification_documents').delete()
+      .eq('id', d.id).eq('user_id', me).eq('status', 'pending').select('id').single();
+    if (error) { reload(true); toast.error('Couldn’t remove', errText(error)); return; }
+    if (d.file_path) {
+      const result = await supabase.storage.from('verification').remove([d.file_path]);
+      if (result.error) {
+        reload(true); await refresh();
+        toast.error('Removed from review', 'File removal failed. Contact support to finish cleanup.');
+        return;
+      }
+    }
     // removing the last document in review takes the status back out of "In review" (database trigger)
     reload(true); await refresh(); toast('Removed');
   };
-  return { docs, loading, reload, has, busy, setBusy, upload, remove, markPending };
+  return { docs, loading, loadError, reload, has, busy, setBusy, upload, remove, markPending };
 }
 
 /** Social worker credential: MSW or LCSW, license number, organization. */
@@ -164,7 +186,7 @@ export default function Verification() {
   const status = rp.verification || 'unverified';
   const licensed = role === 'caregiver' && LICENSED.test(rp.credential || '');
   const [ref, setRef] = useState(null);
-  const { docs, loading, reload, has, busy, setBusy, upload, remove, markPending } = useVerificationDocs();
+  const { docs, loading, loadError, reload, has, busy, setBusy, upload, remove, markPending } = useVerificationDocs();
   const refs = (docs || []).filter((d) => d.doc_type === 'reference' && d.status !== 'rejected').length;
 
   const addRef = async () => {
@@ -173,10 +195,11 @@ export default function Verification() {
     const { error } = await supabase.from('verification_documents').insert({ user_id: me, doc_type: 'reference', ref_name: ref.name.trim(), ref_contact: ref.contact.trim(), ref_relation: ref.relation?.trim() || null });
     setBusy('');
     if (error) { toast.error('Couldn’t add reference', errText(error)); return; }
-    setRef(null); await markPending(); reload(true); toast('Reference added');
+    setRef(null); reload(true); if (await markPending()) toast('Reference added');
   };
   const view = async (d) => { try { window.open(await signedUrl(d.file_path), '_blank', 'noopener'); } catch (e) { toast.error('Couldn’t open file', errText(e)); } };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   const steps = role === 'agency'
     ? [['business', 'Business document', 'An IRS EIN letter (CP 575 / 147C) or state registration.', has('business')], ['gov_id', 'Contact’s photo ID', 'Driver’s license, passport or state ID of the business contact.', has('gov_id') || has('library_card')]]
     : role === 'socialworker'

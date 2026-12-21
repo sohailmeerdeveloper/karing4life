@@ -4,7 +4,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Avatar, Badge, Btn, Card, Empty, Field, IconBtn, Modal, PageHead, Seg, Skel, timeAgo } from '../ui.jsx';
+import { LoadFailure, Avatar, Badge, Btn, Card, Empty, Field, IconBtn, Modal, PageHead, Seg, Skel, timeAgo } from '../ui.jsx';
 import { DOC_LABEL, signedUrl } from '../pages/Verification.jsx';
 import { ROLE_BADGE } from './Users.jsx';
 
@@ -14,7 +14,7 @@ export default function VerifyQueue() {
   const [tab, setTab] = useState('pending');
   const [reject, setReject] = useState(null);
   const [busy, setBusy] = useState('');
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const docs = await q(supabase.from('verification_documents').select('*').eq('status', tab).order('created_at', { ascending: tab === 'pending' }).limit(300));
     const ids = [...new Set(docs.map((d) => d.user_id))];
     const [ps, cgs, ags, sws] = ids.length ? await Promise.all([
@@ -44,6 +44,7 @@ export default function VerifyQueue() {
   };
   const open = async (d) => { try { window.open(await signedUrl(d.file_path), '_blank', 'noopener'); } catch (e) { toast.error('Couldn’t open file', errText(e)); } };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Verification queue" sub="Check each document against the member’s profile. Licenses can be checked on the NY Office of the Professions website."

@@ -59,6 +59,14 @@ export function AuthProvider({ children }) {
       roles.includes('socialworker') ? supabase.from('social_worker_profiles').select('*').eq('user_id', uid).maybeSingle() : { data: null },
     ]);
     if (!matchesStoredSession(s, true)) return;
+    // Never initialize editable forms with empty defaults after a failed role lookup.
+    const details = { caregiver: cg, family: fam, agency: ag, socialworker: sw };
+    if (roles.some(role => Object.hasOwn(details, role) && !details[role].data)) {
+      setProfile(null);
+      setExtra({});
+      setLoadErr(new Error('Your profile details could not be loaded.'));
+      return;
+    }
     setProfile(p);
     askWelcome(s, p);
     setExtra({ caregiver: cg.data, family: fam.data, agency: ag.data, socialworker: sw.data });

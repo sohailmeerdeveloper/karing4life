@@ -64,11 +64,16 @@ function Bell() {
   }, [open, me, counts.notifications]);
   const go = async (n) => {
     setOpen(false);
-    if (!n.read_at) { await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id); refreshCounts(); }
+    if (!n.read_at) {
+      const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
+      if (error) toast.error('Couldn’t mark notification as read');
+      else refreshCounts();
+    }
     if (n.link) navigate(notificationPath(n.link, base));
   };
   const readAll = async () => {
-    await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', me).is('read_at', null);
+    const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', me).is('read_at', null);
+    if (error) { toast.error('Couldn’t update notifications', 'Please try again.'); return; }
     setItems((xs) => xs?.map((x) => ({ ...x, read_at: x.read_at || new Date().toISOString() }))); refreshCounts();
   };
   return (

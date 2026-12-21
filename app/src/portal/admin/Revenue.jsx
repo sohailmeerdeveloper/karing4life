@@ -4,7 +4,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Card, Empty, IconBtn, Notice, PageHead, PIcon, Seg, Skel, Stat, confirm, fmtDate, money, regionName } from '../ui.jsx';
+import { LoadFailure, Badge, Card, Empty, IconBtn, Notice, PageHead, PIcon, Seg, Skel, Stat, confirm, fmtDate, money, regionName } from '../ui.jsx';
 import { BarChart } from '../charts.jsx';
 import { loadMembers } from '../pages/Messages.jsx';
 
@@ -12,7 +12,7 @@ export default function Revenue() {
   const { base, price } = usePortal();
   const [tab, setTab] = useState('payments');
   const [text, setText] = useState('');
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const [stats, pays, subs] = await Promise.all([
       q(supabase.rpc('admin_stats')),
       q(supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(500)),
@@ -35,6 +35,7 @@ export default function Revenue() {
   const s = data?.stats;
   const activeStripe = (data?.subs || []).filter((x) => x.status === 'active' && x.source === 'stripe');
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Subscriptions & revenue" sub="Region plans, contact packs, refunds and monthly revenue." />

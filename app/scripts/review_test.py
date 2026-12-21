@@ -22,10 +22,12 @@ completed_roles = []
 role = 'family'
 pending = False
 reviewed = False
+fail_table = None
+deletion_requested = False
 
 
 def serve(route):
-    global pending, role, reviewed
+    global pending, role, reviewed, deletion_requested
     req = route.request
     url = urlparse(req.url)
     path = url.path
@@ -42,6 +44,23 @@ def serve(route):
         return route.abort()
     data = []
     table = path.split('/')[-1]
+    if table == fail_table:
+        return route.fulfill(status=400, json={'message':'Offline test failure'}, headers={'access-control-allow-origin':'*'})
+    if table == 'admin_stats':
+        data = dict(signups_by_day=[], revenue_by_month=[], subs_by_region=[], users=0, revenue_30d_cents=0)
+    if table == 'agency_profiles':
+        if req.method=='PATCH':
+            assert req.post_data_json['about']==''
+            assert req.post_data_json['ein'] is None
+        data = [dict(user_id=uid, business_name='QA Test Agency')]
+    if table == 'social_worker_profiles':
+        data = [dict(user_id=uid, credential='LCSW',verification='unverified')]
+    if table == 'verify':
+        data = token
+    if table == 'set_deletion_request':
+        deletion_requested = not req.post_data_json['withdraw']
+    if table == 'deletion_requests' and deletion_requested:
+        data = [dict(user_id=uid, requested_at=now, processing=False)]
     if table == 'settings':
         data = {'external': {'google': google}}
     if table == 'authorize':
@@ -127,163 +146,239 @@ def fits(page):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
-    ctx = setup(browser, 360)
-    page = ctx.new_page()
-    page.goto(origin + '/join?care=rn&region=suffolk')
-    page.wait_for_selector('#fReg')
-    assert not page.locator('.google-btn').count()
-    assert page.is_checked('[name=fCare][value=rn]')
-    page.locator('[name=fCare][value=companion]').check()
-    fits(page)
-    capture(page, '.signup-care','care')
-    for selector, value in [('jName','QA Test'), ('jEmail',user['email']), ('jPw','Password123'),
-                            ('fCity','Test'), ('fZip','11772')]:
-        page.fill('#' + selector, value)
-    page.check('#jTerms')
-    page.click('#joinSubmit')
-    page.wait_for_selector('.toast-confirmation')
-    capture(page, '.toast-confirmation', 'confirmation')
-    page.wait_for_timeout(11000)
-    assert page.locator('.toast-confirmation').is_visible()
-    page.get_by_role('button', name='Exit email confirmation').click()
-    assert not page.locator('.toast-confirmation').count()
-    assert signup[-1]['care_types'] == ['rn','companion']
-    assert 'address' not in signup[-1] and 'zip' not in signup[-1]
-    page.goto(origin + '/join?role=caregiver')
-    page.wait_for_selector('#gCred', state='attached')
-    assert page.locator('#gCred optgroup').count() == 2
-    assert page.locator('#gCred optgroup option').count() == 17
-    for width in [320, 360, 375, 390, 414, 480, 768]:
-        page.set_viewport_size({'width': width, 'height': 800})
-        page.locator('#credential-trigger').click()
-        headings = page.locator('.credential-picker h3')
-        assert headings.all_text_contents() == ['Non-Skilled Care', 'Skilled Care']
-        assert headings.evaluate_all('els => els.every(e => Number(getComputedStyle(e).fontWeight) >= 700)')
-        page.get_by_role('button', name='Companion caregiver', exact=True).click()
-        assert page.locator('#gCred').input_value() == 'Companion caregiver'
-        fits(page)
-    page.set_viewport_size({'width': 1280, 'height': 800})
-    page.select_option('#gCred','PCA (Personal Care Assistant)')
-    page.locator('[name=greg][value=nassau]').check()
-    page.fill('#jName','QA Test')
-    page.fill('#jEmail',user['email'])
-    page.fill('#jPw','Password123')
-    page.check('#jTerms')
-    page.click('#joinSubmit')
-    page.wait_for_selector('.toast-confirmation')
-    assert signup[-1]['credential']=='PCA (Personal Care Assistant)' and signup[-1]['service_regions']==['nassau']
-    for path in ['/families','/membership','/caregivers','/contact']:
-        page.goto(origin + path)
-        page.wait_for_selector('h1')
-        assert 'trial code' not in page.inner_text('body').lower()
-        fits(page)
-        if path == '/membership':
-            capture(page, '.sum-trial', 'trial')
-        if path == '/families':
-            assert 'Start free conversations' in page.inner_text('body')
-            assert 'Choose any mix' in page.inner_text('body')
-    ctx.close()
-    print('PASS mobile signup, confirmation, credentials, care choices and copy')
-    ctx = setup(browser)
-    page = ctx.new_page()
-    other = ctx.new_page()
-    other.goto(origin+'/signin')
-    other.wait_for_selector('#signinForm')
-    dest = '/portal/family/requests/new'
-    login(page, False, dest)
-    page.wait_for_selector('.day-b')
-    page.reload()
-    page.wait_for_selector('.day-b')
-    assert other.url.startswith(origin+'/signin')
-    selected = page.locator('.chips [aria-pressed=true]').all_text_contents()
-    assert {'RN','Companion Care','Pediatric','Fill-in'} <= set(selected), selected
-    capture(page, '.card:has([aria-label="Skilled care"])', 'request')
-    page.goto(origin+'/portal/family/notifications')
-    capture(page, '.notif-row', 'comment')
-    page.click('.notif-row')
-    page.get_by_text('Test comment',exact=True).wait_for()
-    assert page.url == origin+'/kommunity?post='+post
-    page.close()
-    other.reload()
-    other.wait_for_selector('#signinForm')
-    print('PASS temporary session, two tabs, reload, request defaults and Korner link')
-    role='caregiver'
-    login(other, True, '/portal/caregiver/profile')
-    other.wait_for_selector('.psel')
-    assert other.get_by_label('Primary credential').input_value() == 'Companion / non-skilled'
-    other.reload()
-    other.get_by_text('Schedule',exact=True).first.click()
-    other.wait_for_selector('.day-b')
-    for width in [320,360,375,390,414,480,768,1024,1440]:
-        other.set_viewport_size({'width':width,'height':820})
-        fits(other)
-        tabs = other.get_by_role('tablist', name='Profile sections')
-        assert tabs.evaluate('el => el.scrollWidth <= el.clientWidth'), width
-        if width == 375:
-            other.get_by_role('button', name='Monday', exact=True).click()
-            other.get_by_role('button', name='Wednesday', exact=True).click()
-            capture(other, '.sched-slot.open', 'schedule')
-        dims = other.locator('.day-b').evaluate_all("""els => els.map(el=>{
-          let r=document.createRange();r.selectNodeContents(el); let text=r.getBoundingClientRect(), b=el.getBoundingClientRect();
-          return [el.innerText, text.x-b.x,b.right-text.right]})""")
-        assert len(dims)==7 and all(min(l,r)>=0 and abs(l-r)<1 for _,l,r in dims), (width,dims)
-    ctx.close()
-    print('PASS remembered session, legacy credential and weekday fit at nine widths')
-    google=True
-    pending=True
-    user['app_metadata']['provider']='google'
-    ctx=setup(browser)
-    page=ctx.new_page()
-    page.goto(origin+'/portal?error=access_denied')
-    page.get_by_text('Sign-in was canceled', exact=False).wait_for()
-    ctx.close()
-    for google_signup in ('family', 'caregiver', 'agency', 'socialworker'):
-        pending = True
+    if not os.getenv('K4L_PORTALS_ONLY'):
         ctx = setup(browser, 360)
         page = ctx.new_page()
-        page.goto(origin+'/join?role='+google_signup)
-        page.click('.google-btn')
-        page.wait_for_selector('#google-role')
-        assert page.input_value('#google-role') == google_signup
+        page.goto(origin + '/join?care=rn&region=suffolk')
+        page.wait_for_selector('#fReg')
+        assert not page.locator('#fAddr,#fZip,#fCity').count()
+        assert not page.locator('.google-btn').count()
+        assert page.is_checked('[name=fCare][value=rn]')
+        page.locator('[name=fCare][value=companion]').check()
         fits(page)
-        if google_signup == 'family':
-            capture(page, 'form.card', 'google')
-        page.click('form button.btn-primary')
-        assert page.locator('form [type=checkbox]:invalid').count() == 1
-        page.check('form [type=checkbox]')
-        page.click('form button.btn-primary')
-        page.wait_for_url(origin+'/portal/'+google_signup+'/onboarding')
+        capture(page, '.signup-care','care')
+        for selector, value in [('jName','QA Test'), ('jEmail',user['email']), ('jPw','Password123')]:
+            page.fill('#' + selector, value)
+        page.check('#jTerms')
+        page.click('#joinSubmit')
+        page.wait_for_selector('.toast-confirmation')
+        capture(page, '.toast-confirmation', 'confirmation')
+        page.wait_for_timeout(11000)
+        assert page.locator('.toast-confirmation').is_visible()
+        page.get_by_role('button', name='Exit email confirmation').click()
+        assert not page.locator('.toast-confirmation').count()
+        assert signup[-1]['care_types'] == ['rn','companion']
+        assert 'address' not in signup[-1] and 'zip' not in signup[-1]
+        page.goto(origin + '/join?role=caregiver')
+        page.wait_for_selector('#gCred', state='attached')
+        assert page.locator('#gCred optgroup').count() == 2
+        assert page.locator('#gCred optgroup option').count() == 17
+        for width in [320, 360, 375, 390, 414, 480, 768]:
+            page.set_viewport_size({'width': width, 'height': 800})
+            page.locator('#credential-trigger').click()
+            headings = page.locator('.credential-picker h3')
+            assert headings.all_text_contents() == ['Non-Skilled Care', 'Skilled Care']
+            assert headings.evaluate_all('els => els.every(e => Number(getComputedStyle(e).fontWeight) >= 700)')
+            page.get_by_role('button', name='Companion caregiver', exact=True).click()
+            assert page.locator('#gCred').input_value() == 'Companion caregiver'
+            fits(page)
+        page.set_viewport_size({'width': 1280, 'height': 800})
+        page.select_option('#gCred','PCA (Personal Care Assistant)')
+        page.locator('[name=greg][value=nassau]').check()
+        page.fill('#jName','QA Test')
+        page.fill('#jEmail',user['email'])
+        page.fill('#jPw','Password123')
+        page.check('#jTerms')
+        page.click('#joinSubmit')
+        page.wait_for_selector('.toast-confirmation')
+        assert signup[-1]['credential']=='PCA (Personal Care Assistant)' and signup[-1]['service_regions']==['nassau']
+        for path in ['/families','/membership','/caregivers','/contact']:
+            page.goto(origin + path)
+            page.wait_for_selector('h1')
+            assert 'trial code' not in page.inner_text('body').lower()
+            fits(page)
+            if path == '/membership':
+                capture(page, '.sum-trial', 'trial')
+            if path == '/families':
+                assert 'Start free conversations' in page.inner_text('body')
+                assert 'Choose any mix' in page.inner_text('body')
         ctx.close()
-    # An existing family must keep its role, even from a caregiver signup link.
-    role = 'family'
-    for google_signup, keep in ((None, False), (None, True), ('caregiver', True)):
+        print('PASS mobile signup, confirmation, credentials, care choices and copy')
         ctx = setup(browser)
         page = ctx.new_page()
-        page.goto(origin+('/join?role=caregiver' if google_signup else '/signin'))
-        if not google_signup:
-            page.locator('#sKeep').set_checked(keep)
-        page.click('.google-btn')
-        page.wait_for_url(origin+'/portal/family**')
-        assert page.evaluate("!!localStorage.getItem('k4l-auth')") == keep
-        assert page.evaluate("!!sessionStorage.getItem('k4l-auth')") != keep
+        other = ctx.new_page()
+        other.goto(origin+'/signin')
+        other.wait_for_selector('#signinForm')
+        dest = '/portal/family/requests/new'
+        login(page, False, dest)
+        page.wait_for_selector('.day-b')
+        page.reload()
+        page.wait_for_selector('.day-b')
+        assert other.url.startswith(origin+'/signin')
+        selected = page.locator('.chips [aria-pressed=true]').all_text_contents()
+        assert {'RN','Companion Care','Pediatric','Fill-in'} <= set(selected), selected
+        capture(page, '.card:has([aria-label="Skilled care"])', 'request')
+        page.goto(origin+'/portal/family/notifications')
+        capture(page, '.notif-row', 'comment')
+        page.click('.notif-row')
+        page.get_by_text('Test comment',exact=True).wait_for()
+        assert page.url == origin+'/kommunity?post='+post
+        page.close()
+        other.reload()
+        other.wait_for_selector('#signinForm')
+        print('PASS temporary session, two tabs, reload, request defaults and Korner link')
+        role='caregiver'
+        login(other, True, '/portal/caregiver/profile')
+        other.wait_for_selector('.psel')
+        assert other.get_by_label('Primary credential').input_value() == 'Companion / non-skilled'
+        other.reload()
+        other.get_by_text('Schedule',exact=True).first.click()
+        other.wait_for_selector('.day-b')
+        for width in [320,360,375,390,414,480,768,1024,1440]:
+            other.set_viewport_size({'width':width,'height':820})
+            fits(other)
+            tabs = other.get_by_role('tablist', name='Profile sections')
+            assert tabs.evaluate('el => el.scrollWidth <= el.clientWidth'), width
+            if width == 375:
+                other.get_by_role('button', name='Monday', exact=True).click()
+                other.get_by_role('button', name='Wednesday', exact=True).click()
+                capture(other, '.sched-slot.open', 'schedule')
+            dims = other.locator('.day-b').evaluate_all("""els => els.map(el=>{
+              let r=document.createRange();r.selectNodeContents(el); let text=r.getBoundingClientRect(), b=el.getBoundingClientRect();
+              return [el.innerText, text.x-b.x,b.right-text.right]})""")
+            assert len(dims)==7 and all(min(l,r)>=0 and abs(l-r)<1 for _,l,r in dims), (width,dims)
         ctx.close()
-    assert completed_roles == ['family', 'caregiver', 'agency', 'socialworker']
-    print('PASS Google signup for four roles, terms, returning accounts and session preferences')
-    role='admin'
-    ctx=setup(browser)
-    page=ctx.new_page()
-    login(page, True, '/portal/admin/kommunity')
-    page.get_by_text('Mark reviewed',exact=True).wait_for()
-    link = page.get_by_role('link', name='Open item')
-    assert link.get_attribute('href') == '/kommunity?post=' + post
-    assert link.get_attribute('target') in (None, '_self')
-    page.get_by_text('Hidden item', exact=True).click()
-    assert page.get_by_text('Private review', exact=True).is_visible()
-    capture(page, '.card:has-text("Mark reviewed")', 'moderation')
-    page.get_by_text('Mark reviewed',exact=True).click()
-    page.get_by_text('Mark reviewed',exact=True).wait_for(state='hidden')
-    assert reviewed
-    ctx.close()
-    assert not errors, errors
-    print('PASS simulated Google setup and admin review')
+        print('PASS remembered session, legacy credential and weekday fit at nine widths')
+        google=True
+        pending=True
+        user['app_metadata']['provider']='google'
+        ctx=setup(browser)
+        page=ctx.new_page()
+        page.goto(origin+'/portal?error=access_denied')
+        page.get_by_text('Sign-in was canceled', exact=False).wait_for()
+        ctx.close()
+        for google_signup in ('family', 'caregiver', 'agency', 'socialworker'):
+            pending = True
+            ctx = setup(browser, 360)
+            page = ctx.new_page()
+            page.goto(origin+'/join?role='+google_signup)
+            page.click('.google-btn')
+            page.wait_for_selector('#google-role')
+            assert page.input_value('#google-role') == google_signup
+            fits(page)
+            if google_signup == 'family':
+                capture(page, 'form.card', 'google')
+            page.click('form button.btn-primary')
+            assert page.locator('form [type=checkbox]:invalid').count() == 1
+            page.check('form [type=checkbox]')
+            page.click('form button.btn-primary')
+            page.wait_for_url(origin+'/portal/'+google_signup+'/onboarding')
+            ctx.close()
+        # An existing family must keep its role, even from a caregiver signup link.
+        role = 'family'
+        for google_signup, keep in ((None, False), (None, True), ('caregiver', True)):
+            ctx = setup(browser)
+            page = ctx.new_page()
+            page.goto(origin+('/join?role=caregiver' if google_signup else '/signin'))
+            if not google_signup:
+                page.locator('#sKeep').set_checked(keep)
+            page.click('.google-btn')
+            page.wait_for_url(origin+'/portal/family**')
+            assert page.evaluate("!!localStorage.getItem('k4l-auth')") == keep
+            assert page.evaluate("!!sessionStorage.getItem('k4l-auth')") != keep
+            ctx.close()
+        assert completed_roles == ['family', 'caregiver', 'agency', 'socialworker']
+        print('PASS Google signup for four roles, terms, returning accounts and session preferences')
+        role='admin'
+        ctx=setup(browser)
+        page=ctx.new_page()
+        login(page, True, '/portal/admin/kommunity')
+        page.get_by_text('Mark reviewed',exact=True).wait_for()
+        link = page.get_by_role('link', name='Open item')
+        assert link.get_attribute('href') == '/kommunity?post=' + post
+        assert link.get_attribute('target') in (None, '_self')
+        page.get_by_text('Hidden item', exact=True).click()
+        assert page.get_by_text('Private review', exact=True).is_visible()
+        capture(page, '.card:has-text("Mark reviewed")', 'moderation')
+        page.get_by_text('Mark reviewed',exact=True).click()
+        page.get_by_text('Mark reviewed',exact=True).wait_for(state='hidden')
+        assert reviewed
+        ctx.close()
+        assert not errors, errors
+        print('PASS simulated Google setup and admin review')
+    google = False
+    routes = {
+        'family': 'requests requests/new find saved verification billing',
+        'socialworker': 'requests requests/new find saved verification billing',
+        'caregiver': 'profile regions posts verification billing',
+        'agency': 'jobs jobs/new find saved company regions verification billing',
+        'admin': 'users verification reports posts inbox revenue catalog kommunity logs platform'
+    }
+    total = 0
+    for role, pages in routes.items():
+        if os.getenv('K4L_TEST_ROLE') and role != os.getenv('K4L_TEST_ROLE'): continue
+        ctx = setup(browser, 390 if role != 'admin' else 1280)
+        page = ctx.new_page()
+        base = '/portal/' + role
+        login(page, True, base + '/settings')
+        if role == 'admin':
+            page.get_by_text('Administrator account', exact=True).wait_for()
+            assert not page.get_by_text('Delete…', exact=True).count()
+        else:
+            page.get_by_text('Delete…', exact=True).click()
+            page.get_by_text('Send verification code', exact=True).click()
+            page.locator('#vc-code').fill('123456')
+            page.get_by_role('button', name='Confirm', exact=True).click()
+            page.get_by_text('Withdraw request', exact=True).click()
+            page.get_by_text('Delete…', exact=True).wait_for()
+            assert not deletion_requested
+        details = {
+            'family': ['requests/'+post, 'requests/'+post+'/edit', 'caregivers/'+uid],
+            'socialworker': ['requests/'+post, 'requests/'+post+'/edit', 'caregivers/'+uid],
+            'agency': ['jobs/'+post, 'jobs/'+post+'/edit', 'caregivers/'+uid],
+            'admin': ['users/'+uid],
+            'caregiver': ['posts/'+post],
+        }
+        for path in [''] + pages.split() + details[role] + ['notifications','settings','help','messages'] + (['onboarding'] if role!='admin' else []):
+            dest = origin + base + ('/' + path if path else '')
+            page.goto(dest)
+            page.wait_for_selector('main', timeout=6000)
+            page.wait_for_function("document.querySelector('main')?.innerText.trim().length > 5", timeout=6000)
+            page.wait_for_timeout(200)
+            assert page.url == dest, (dest,page.url)
+            assert not errors, (dest,errors)
+            assert not page.get_by_text('We couldn’t load this page.',exact=False).count(), dest
+            assert len(page.locator('main').inner_text().strip())>5, dest
+            fits(page)
+            if role == 'agency' and path == 'company':
+                page.locator('main textarea').fill('  ')
+                page.get_by_role('button', name='Save changes').last.click()
+                page.get_by_text('Company profile saved', exact=True).wait_for()
+            if role == 'agency' and path == 'onboarding':
+                page.get_by_role('button', name='Continue', exact=True).click()
+                page.get_by_text('Choose the regions you recruit in', exact=True).wait_for()
+            total += 1
+        if role != 'admin':
+            fail_table = ('social_worker' if role=='socialworker' else role) + '_profiles'
+            page.goto(origin + base + '/settings')
+            page.get_by_text('We couldn’t open your account', exact=True).wait_for()
+            assert not page.locator('main form').count()
+            fail_table = None
+            page.get_by_role('button', name='Try again',exact=True).click()
+            page.get_by_text('Delete…', exact=True).wait_for()
+        fail_table = 'admin_stats' if role=='admin' else 'payments'
+        page.goto(origin + base + ('/revenue' if role=='admin' else '/billing'))
+        retry = page.get_by_role('button', name='Try again',exact=True)
+        retry.wait_for()
+        fail_table = None
+        retry.click()
+        retry.wait_for(state='hidden')
+        page.locator('main h1').wait_for()
+        if role != 'admin':
+            page.goto(origin+'/portal/admin/users')
+            page.wait_for_url(origin+base)
+        ctx.close()
+        assert not errors, (role,errors)
+        print('PASS portal routes, account actions and recovery', role)
+    print('PASS', total, 'portal routes')
     browser.close()

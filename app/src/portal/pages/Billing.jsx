@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { supabase, q } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Empty, Notice, PageHead, Progress, Skel, Stat, daysLeft, fmtDate, money, regionName } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Empty, Notice, PageHead, Progress, Skel, Stat, daysLeft, fmtDate, money, regionName } from '../ui.jsx';
 import Checkout from '../Checkout.jsx';
 import { isRequester } from '../nav.js';
 
@@ -39,7 +39,7 @@ export default function Billing() {
   const each = role === 'agency' ? price('agency_region_price', 49.99) : price('caregiver_region_price', 8.99);
   const packPrice = price('contact_pack_price', 8.99), packSize = price('contact_pack_size', 10);
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const [pays, subs, posts, quotas] = await Promise.all([
       q(supabase.from('payments').select('*').eq('user_id', me).order('created_at', { ascending: false }).limit(100)),
       req ? [] : q(supabase.from('region_subscriptions').select('*').eq('user_id', me).eq('plan', plan).neq('status', 'canceled')),
@@ -56,6 +56,7 @@ export default function Billing() {
   const monthly = paid.length * each;
   const focusPost = params.get('post');
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title={req ? 'Contacts & billing' : 'Billing'}

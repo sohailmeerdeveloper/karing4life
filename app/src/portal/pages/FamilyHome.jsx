@@ -6,10 +6,10 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal, otherOf } from '../context.jsx';
-import { Btn, Card, Empty, Notice, PIcon, Progress, Skel, Stat, fmtDate, daysLeft, regionName } from '../ui.jsx';
+import { LoadFailure, Btn, Card, Empty, Notice, PIcon, Progress, Skel, Stat, fmtDate, daysLeft, regionName } from '../ui.jsx';
 import { greet, first, RecentChats, myConvs } from './CaregiverHome.jsx';
 import { loadMembers } from './Messages.jsx';
-import { nextFreePost } from './MyPosts.jsx';
+import { lastFamilyPost, nextFreePost } from './MyPosts.jsx';
 import { CaregiverCard, toggleSave } from './FindCaregivers.jsx';
 import StartChat from '../StartChat.jsx';
 import { swReady } from '../nav.js';
@@ -21,26 +21,28 @@ export default function FamilyHome() {
   const isSw = role === 'socialworker';
   const locked = isSw && !swReady(extra.socialworker);
   const [chat, setChat] = useState(null);
-  const { data, loading, setData } = useAsync(async () => {
-    const [posts, convs, saved] = await Promise.all([
+  const { data, loading, setData, error: loadError, reload } = useAsync(async () => {
+    const [posts, convs, saved, history] = await Promise.all([
       q(supabase.from('posts').select('*').eq('author_id', me).eq('kind', role).order('created_at', { ascending: false })),
       myConvs(me, role),
       q(supabase.from('saved_caregivers').select('caregiver_id').eq('user_id', me)),
+      lastFamilyPost(me, role),
     ]);
     const active = posts.find((p) => p.status === 'open' && new Date(p.expires_at) > new Date()) || null;
-    const quota = active ? (await supabase.from('contact_quotas').select('*').eq('post_id', active.id).maybeSingle()).data : null;
+    const quota = active ? await q(supabase.from('contact_quotas').select('*').eq('post_id', active.id).maybeSingle()) : null;
     const suggest = active ? await q(supabase.rpc('search_caregivers', { f: { care: active.care_types, regions: [active.region_key] } })) : [];
     const members = await loadMembers(convs.map((c) => otherOf(c, me).id));
-    return { posts, convs, saved: saved.length, active, quota, suggest: suggest.slice(0, 3), members };
+    return { posts, history, convs, saved: saved.length, active, quota, suggest: suggest.slice(0, 3), members };
   }, [me, role]);
 
-  const cooldown = data ? nextFreePost(data.posts, price('family_post_cooldown_days', 14)) : null;
+  const cooldown = data ? nextFreePost([...data.posts, ...data.history], price('family_post_cooldown_days', 14)) : null;
   const left = data?.quota ? Math.max(0, settings.free_contacts_per_post + data.quota.extra - data.quota.used) : 0;
   const onSave = async (c) => {
     try { await toggleSave(me, c.user_id, !c.saved); setData((d) => ({ ...d, saved: d.saved + (c.saved ? -1 : 1), suggest: d.suggest.map((x) => (x.user_id === c.user_id ? { ...x, saved: !c.saved } : x)) })); toast(c.saved ? 'Removed from saved' : 'Saved'); }
     catch (e) { toast.error('Couldn’t save', errText(e)); }
   };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <section className="welcome">
@@ -53,6 +55,7 @@ export default function FamilyHome() {
           {locked ? <span data-tip="Upload your degree or license first"><Btn variant="ghost" icon="plus" disabled>Post a request</Btn></span> : cooldown ? <span data-tip={'Next free request: ' + fmtDate(cooldown.toISOString())}><Btn variant="ghost" icon="plus" disabled>New request</Btn></span> : <Btn variant="ghost" icon="plus" to={base + '/requests/new'}>Post a request</Btn>}
         </div>
       </section>
+      {!profile?.onboarded && <Notice icon="sparkle" action={<Btn size="sm" to={base + '/onboarding'}>Finish setup</Btn>}>{isSw ? 'Add your credentials and work region.' : 'Set your location and care preferences.'}</Notice>}
 
       {locked && (
         <Notice tone="warn" icon="shieldCheck" action={<Btn size="sm" variant="accent" icon="upload" to={base + '/verification'}>Upload now</Btn>}>

@@ -47,7 +47,7 @@ with sync_playwright() as p:
     # join form
     pg.goto(base + "/join?role=agency&region=suffolk"); pg.wait_for_timeout(700)
     check("join: agency role", pg.inner_text("#joinTitle").startswith("Agency"))
-    check("join: EIN visible, address hidden", pg.is_visible("#aEin") and not pg.is_visible("#fAddr"))
+    check("join: business name visible, private details deferred", pg.is_visible("#aBiz") and not pg.is_visible("#aEin") and not pg.is_visible("#fAddr"))
     check("join: region chip pre-ticked", pg.is_checked("input[name=areg][value=suffolk]"))
     pg.click("#joinSubmit"); pg.wait_for_timeout(300)
     check("join: validation toast", "missing" in pg.inner_text(".toast-wrap"))

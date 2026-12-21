@@ -1,7 +1,7 @@
 import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
-import { Badge, Btn, Card, Empty, IconBtn, PageHead, Skel, TrashBtn, confirm, regionName, timeAgo } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Empty, IconBtn, PageHead, Skel, TrashBtn, confirm, regionName, timeAgo } from '../ui.jsx';
 import { loadMembers } from '../pages/Messages.jsx';
 
 export default function AdminKommunity() {
@@ -17,7 +17,7 @@ export default function AdminKommunity() {
     if (error) toast.error('Couldn’t mark as reviewed', errText(error));
     else flags.reload(true);
   };
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const posts = await q(supabase.from('kk_posts').select('*, kk_comments(count)').order('created_at', { ascending: false }).limit(300));
     return { posts, members: await loadMembers(posts.map((p) => p.author_id)) };
   }, []);
@@ -33,6 +33,7 @@ export default function AdminKommunity() {
     if (error) { toast.error('Couldn’t delete', errText(error)); return; }
     toast('Deleted'); reload(true);
   };
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Kommunity Korner" sub="Supplies and equipment members share with each other. Hide anything that isn’t allowed (medication, sharps, anything for sale)." />

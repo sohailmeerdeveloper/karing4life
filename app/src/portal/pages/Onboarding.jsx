@@ -1,12 +1,13 @@
+import { companyPatch } from '../companyFields.js';
 import { money } from '../../data/data.js';
 import { useSettings } from '../../lib/settings.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
-import { supabase, errText } from '../../lib/supabase.js';
+import { supabase, q, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Chips, Field, FileDrop, Notice, PIcon } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Chips, Field, FileDrop, Notice, PIcon } from '../ui.jsx';
 import { RegionOptions } from '../../components/bits.jsx';
 import { AboutFields, CareFields, ScheduleFields, SKILLED, NONSKILLED } from '../caregiver.jsx';
 import { CompanyFields, validateCompany } from './Company.jsx';
@@ -27,7 +28,8 @@ const STEPS = {
 /** Social worker step 2: the degree (MSW) or license (LCSW) upload, required to continue. */
 function SwUpload({ credential }) {
   const type = swDoc(credential);
-  const { docs, has, busy, upload } = useVerificationDocs();
+  const { docs, has, busy, upload, loadError, reload } = useVerificationDocs();
+  if (loadError) return <LoadFailure retry={reload} />;
   const done = has(type);
   return (
     <div className="stack-sm">
@@ -81,21 +83,30 @@ export default function Onboarding() {
     } else if (role === 'family') {
       const { error } = await supabase.from('family_profiles').update({ care_types: fam.care_types || [], address: fam.address?.trim() || null, zip: fam.zip || null, care_for: fam.care_for?.trim() || null }).eq('user_id', me);
       if (error) throw error;
-      await supabase.from('profiles').update({ town: fam.town?.trim() || null, region_key: fam.region_key || null }).eq('id', me);
+      await q(supabase.from('profiles').update({ town: fam.town?.trim() || null, region_key: fam.region_key || null }).eq('id', me).select('id').single());
     } else if (role === 'socialworker') {
       if (i === 0) {
         await saveSwCredential(me, sw);
-        await supabase.from('profiles').update({ town: sw.town?.trim() || null, region_key: sw.region_key || null }).eq('id', me);
+        await q(supabase.from('profiles').update({ town: sw.town?.trim() || null, region_key: sw.region_key || null }).eq('id', me).select('id').single());
         await refresh();
       }
     } else if (role === 'agency') {
-      const patch = pick(ag, ['business_name', 'agency_type', 'ein', 'website', 'contact_name', 'about']);
-      Object.keys(patch).forEach((k) => { if (patch[k] === '') patch[k] = null; });
+      const patch = companyPatch(ag);
       const { error } = await supabase.from('agency_profiles').update(patch).eq('user_id', me);
       if (error) throw error;
     }
-    if (home && role !== 'family' && role !== 'socialworker') await supabase.from('profiles').update({ town: home.town || null, region_key: home.region || null }).eq('id', me);
-    if (finish) await supabase.from('profiles').update({ onboarded: true }).eq('id', me);
+    if (home && role !== 'family' && role !== 'socialworker') await q(supabase.from('profiles').update({ town: home.town || null, region_key: home.region || null }).eq('id', me).select('id').single());
+    if (finish) await q(supabase.from('profiles').update({ onboarded: true }).eq('id', me).select('id').single());
+  };
+
+  const continueTo = async (destination) => {
+    setBusy(true);
+    try {
+      await persist(last);
+      await refresh();
+      navigate(base + destination);
+    } catch (e) { toast.error('Couldn’t save', errText(e)); }
+    finally { setBusy(false); }
   };
 
   const next = async () => {
@@ -165,7 +176,7 @@ export default function Onboarding() {
           {i === 2 && (
             <div className="stack-sm">
               <p className="muted">You’re ready. Post your first care request (free) or start searching for caregivers.</p>
-              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : '')); }}>Find caregivers</Btn></div>
+              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" disabled={busy} onClick={() => continueTo('/requests/new')}>Post a request</Btn><Btn variant="ghost" icon="search" disabled={busy} onClick={() => continueTo('/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : ''))}>Find caregivers</Btn></div>
             </div>
           )}
         </>)}
@@ -184,7 +195,7 @@ export default function Onboarding() {
           {i === 2 && (
             <div className="stack-sm">
               <p className="muted">You’re ready. Post a care request for a family you’re helping (free, one every {settings.family_post_cooldown_days} days), or start searching for caregivers.</p>
-              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" onClick={async () => { await persist(true); await refresh(); navigate(base + '/requests/new'); }}>Post a request</Btn><Btn variant="ghost" icon="search" onClick={async () => { await persist(true); await refresh(); navigate(base + '/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : '')); }}>Find caregivers</Btn></div>
+              <div className="flex flex-wrap"><Btn variant="accent" icon="plus" disabled={busy} onClick={() => continueTo('/requests/new')}>Post a request</Btn><Btn variant="ghost" icon="search" disabled={busy} onClick={() => continueTo('/find' + (fam.care_types?.length ? '?' + new URLSearchParams({ care: fam.care_types.join(',') }) : ''))}>Find caregivers</Btn></div>
             </div>
           )}
         </>)}
@@ -193,11 +204,11 @@ export default function Onboarding() {
           {i === 1 && <div className="stack-sm"><p className="muted">Search your office address to set your home region, then choose the regions you recruit in. Agency Access is {money(settings.agency_region_price)} a month per region.</p>
             <div className="onb-map"><RegionMap mode="single" search value={home?.region || null} onChange={(k) => setHome((h) => ({ ...h, region: k }))} onAddress={fromAddress} /></div>
             {home?.region && <Notice tone="ok" icon="map">Home region: <strong>{R[home.region]?.name}</strong>{home.town ? ` (${home.town})` : ''}.</Notice>}
-            <div><Btn variant="ghost" icon="map" to={base + '/regions'}>Choose the regions you recruit in</Btn></div></div>}
+            <div><Btn variant="ghost" icon="map" disabled={busy} onClick={() => continueTo('/regions')}>Choose the regions you recruit in</Btn></div></div>}
           {i === 2 && <div className="stack-sm"><p className="muted">Upload an EIN letter or business registration and the contact’s ID. Our team reviews each agency by hand.</p><div><Btn variant="primary" icon="shieldCheck" to={base + '/verification'}>Upload documents</Btn></div></div>}
         </>)}
         <div className="pf-actions" style={{ marginTop: 24 }}>
-          {i > 0 && <Btn variant="ghost" icon="arrowL" onClick={() => setI(i - 1)}>Back</Btn>}
+          {i > 0 && <Btn variant="ghost" icon="arrowL" disabled={busy} onClick={() => setI(i - 1)}>Back</Btn>}
           <span className="spacer" />
           <Btn variant={last ? 'success' : 'primary'} icon={last ? 'check' : undefined} iconRight={last ? undefined : 'arrowR'} loading={busy} onClick={next}>{last ? 'Finish' : 'Continue'}</Btn>
         </div>

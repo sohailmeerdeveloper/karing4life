@@ -5,7 +5,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal, otherOf } from '../context.jsx';
-import { Btn, Card, Empty, Notice, PIcon, Skel, Stat, Verified, regionName } from '../ui.jsx';
+import { LoadFailure, Btn, Card, Empty, Notice, PIcon, Skel, Stat, Verified, regionName } from '../ui.jsx';
 import { greet, RecentChats, myConvs } from './CaregiverHome.jsx';
 import { loadMembers } from './Messages.jsx';
 import PostCard from '../PostCard.jsx';
@@ -13,11 +13,11 @@ import { CaregiverCard, toggleSave } from './FindCaregivers.jsx';
 import StartChat from '../StartChat.jsx';
 
 export default function AgencyHome() {
-  const { extra } = useAuth();
+  const { profile, extra } = useAuth();
   const { me, base, counts } = usePortal();
   const ag = extra.agency || {};
   const [chat, setChat] = useState(null);
-  const { data, loading, setData } = useAsync(async () => {
+  const { data, loading, setData, error: loadError, reload } = useAsync(async () => {
     const regions = await q(supabase.rpc('access_regions', { uid: me, plan_kind: 'agency' }));
     const [jobs, convs, saved, cgs] = await Promise.all([
       q(supabase.from('posts').select('*').eq('author_id', me).eq('kind', 'agency').eq('status', 'open').order('created_at', { ascending: false })),
@@ -33,6 +33,7 @@ export default function AgencyHome() {
     catch (e) { toast.error('Couldn’t save', errText(e)); }
   };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <section className="welcome">
@@ -45,6 +46,7 @@ export default function AgencyHome() {
           <Btn variant="ghost" icon="search" to={base + '/find'}>Find caregivers</Btn>
         </div>
       </section>
+      {!profile?.onboarded && <Notice icon="sparkle" action={<Btn size="sm" to={base + '/onboarding'}>Finish setup</Btn>}>Add your business information and choose your hiring regions.</Notice>}
       {ag.verification !== 'verified' && <Notice tone="warn" icon="shieldCheck" action={<Btn size="sm" variant="accent" to={base + '/verification'}>Verify</Btn>}><strong>{ag.verification === 'pending' ? 'Verification in review.' : 'Verify your business'}</strong> {ag.verification === 'pending' ? 'We’ll let you know as soon as it’s approved.' : 'so caregivers know you’re a real agency. Upload an EIN letter or business document.'}</Notice>}
       {data && !data.regions.length && <Notice tone="warn" icon="map" action={<Btn size="sm" variant="accent" to={base + '/regions'}>Choose regions</Btn>}>Subscribe to a region to post jobs and message caregivers.</Notice>}
 

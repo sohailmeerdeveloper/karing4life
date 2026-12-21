@@ -258,7 +258,8 @@ function Thread({ conv, member, post, isBlocked, onBlockChange, onBack, onRead }
   };
   const toggleBlock = async () => {
     if (isBlocked) {
-      await supabase.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', other.id);
+      const { error } = await supabase.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', other.id);
+      if (error) { toast.error('Couldn’t unblock', errText(error)); return; }
       onBlockChange(false); toast('Unblocked', `${name} can message you again.`); return;
     }
     if (!(await confirm({ title: `Block ${name}?`, body: 'Neither of you will be able to send messages in this conversation. You can unblock anytime.', confirm: 'Block', icon: 'ban' }))) return;

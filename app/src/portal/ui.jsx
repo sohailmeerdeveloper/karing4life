@@ -398,3 +398,12 @@ export function Section({ title, icon, count, defaultOpen = false, children, onC
     </div>
   );
 }
+
+export function LoadFailure({ retry }) {
+  return (
+    <div className="set-row" role="alert">
+      <span>We couldn’t load this page. Check your connection and try again.</span>
+      <Btn variant="ghost" onClick={() => retry()}>Try again</Btn>
+    </div>
+  );
+}

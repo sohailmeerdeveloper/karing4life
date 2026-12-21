@@ -1,6 +1,7 @@
+import { companyPatch } from '../companyFields.js';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth.jsx';
-import { supabase, errText } from '../../lib/supabase.js';
+import { supabase, q, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
 import { Avatar, Btn, Card, Field, PageHead, Verified, confirm } from '../ui.jsx';
@@ -31,7 +32,6 @@ export function validateCompany(v) {
   if (v.website && !/^https?:\/\/\S+\.\S+/.test(v.website)) e.website = 'Start with https:// (e.g. https://youragency.com).';
   return e;
 }
-const FIELDS = ['business_name', 'agency_type', 'ein', 'website', 'contact_name', 'about'];
 
 export default function Company() {
   const { profile, extra, refresh } = useAuth();
@@ -47,10 +47,9 @@ export default function Company() {
     const e = validateCompany(v); setErrs(e);
     if (Object.keys(e).length) { toast.error('Please check the highlighted fields'); return; }
     setBusy('save');
-    const patch = Object.fromEntries(FIELDS.map((k) => [k, typeof v[k] === 'string' ? v[k].trim() || null : v[k]]));
-    patch.business_name = v.business_name.trim();
-    const { error } = await supabase.from('agency_profiles').update(patch).eq('user_id', me);
-    if (!error) await supabase.from('profiles').update({ onboarded: true }).eq('id', me);
+    const patch = companyPatch(v);
+    let { error } = await supabase.from('agency_profiles').update(patch).eq('user_id', me);
+    if (!error) ({ error } = await supabase.from('profiles').update({ onboarded: true }).eq('id', me).select('id').single());
     setBusy('');
     if (error) { toast.error('Couldn’t save', errText(error)); return; }
     await refresh(); setDirty(false); toast('Company profile saved');
@@ -59,13 +58,15 @@ export default function Company() {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
     setBusy('logo');
-    try { const url = await uploadAvatar(me, f); await supabase.from('agency_profiles').update({ logo_url: url }).eq('user_id', me); pruneAvatars(me, [url, profile?.avatar_url]).catch(() => {}); await refresh(); toast('Logo updated'); }
+    try { const url = await uploadAvatar(me, f); await q(supabase.from('agency_profiles').update({ logo_url: url }).eq('user_id', me).select('user_id').single()); pruneAvatars(me, [url, profile?.avatar_url]).catch(() => {}); await refresh(); toast('Logo updated'); }
     catch (err) { toast.error('Upload failed', errText(err)); }
     setBusy('');
   };
   const removeLogo = async () => {
     if (!(await confirm({ title: 'Remove your logo?', confirm: 'Remove logo' }))) return;
-    await supabase.from('agency_profiles').update({ logo_url: null }).eq('user_id', me); pruneAvatars(me, [profile?.avatar_url]).catch(() => {}); await refresh(); toast('Logo removed');
+    const { error } = await supabase.from('agency_profiles').update({ logo_url: null }).eq('user_id', me).select('user_id').single();
+    if (error) { toast.error('Couldn’t remove logo', errText(error)); return; }
+    pruneAvatars(me, [profile?.avatar_url]).catch(() => {}); await refresh(); toast('Logo removed');
   };
 
   return (

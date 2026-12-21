@@ -4,7 +4,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal, otherOf, isUnread } from '../context.jsx';
-import { Avatar, Btn, Card, Empty, Notice, PIcon, Progress, Skel, Stat, daysLeft, fmtDate, timeAgo } from '../ui.jsx';
+import { LoadFailure, Avatar, Btn, Card, Empty, Notice, PIcon, Progress, Skel, Stat, daysLeft, fmtDate, timeAgo } from '../ui.jsx';
 import PostCard from '../PostCard.jsx';
 import { completeness } from '../caregiver.jsx';
 import { loadMembers, memberName } from './Messages.jsx';
@@ -41,7 +41,7 @@ export default function CaregiverHome() {
   const comp = completeness(cg, profile);
   const trial = daysLeft(cg.trial_ends_at);
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const access = await q(supabase.rpc('access_regions', { uid: me, plan_kind: 'caregiver' }));
     const [posts, convs] = await Promise.all([
       access.length ? q(supabase.from('posts').select('*').in('region_key', access).eq('status', 'open').neq('author_id', me).order('created_at', { ascending: false }).limit(30)) : [],
@@ -58,6 +58,7 @@ export default function CaregiverHome() {
     await refresh(); toast(v === 'available' ? 'You’re Available' : 'You’re on Fill-in', v === 'available' ? 'Families see you’re open for regular work.' : 'Families see you take shifts or a few days.');
   };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <section className="welcome">

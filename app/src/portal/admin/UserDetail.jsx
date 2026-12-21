@@ -5,7 +5,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Avatar, Badge, Btn, Card, Empty, Field, IconBtn, Modal, PageHead, PIcon, Skel, TrashBtn, Verified, confirm, daysLeft, fmtDate, money, regionName, timeAgo, CareTags, ScheduleView } from '../ui.jsx';
+import { LoadFailure, Avatar, Badge, Btn, Card, Empty, Field, IconBtn, Modal, PageHead, PIcon, Skel, TrashBtn, Verified, confirm, daysLeft, fmtDate, money, regionName, timeAgo, CareTags, ScheduleView } from '../ui.jsx';
 import { RegionOptions } from '../../components/bits.jsx';
 import { ROLE_BADGE, setUserStatus, deleteUser } from './Users.jsx';
 import { DOC_LABEL, signedUrl } from '../pages/Verification.jsx';
@@ -19,7 +19,7 @@ export default function UserDetail() {
   const navigate = useNavigate();
   const [grant, setGrant] = useState(null);
   const [reject, setReject] = useState(null);
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const [list, p, cg, fam, ag, sw, subs, posts, pays, docs, reps] = await Promise.all([
       q(supabase.rpc('admin_users', { f: {} })),
       q(supabase.from('profiles').select('*').eq('id', id).maybeSingle()),
@@ -37,6 +37,7 @@ export default function UserDetail() {
     return { u: list.find((x) => x.id === id) || { id, email: '' }, p, cg, fam, ag, sw, subs, posts, pays, docs, reps };
   }, [id]);
 
+  if (loadError) return <LoadFailure retry={reload} />;
   if (loading && !data) return <Skel h={160} n={3} />;
   if (!data) return <Card><Empty icon="user" title="Member not found" action={<Btn variant="primary" icon="arrowL" to={base + '/users'}>All users</Btn>} /></Card>;
   const { u, p, cg, fam, ag, sw, subs, posts, pays, docs, reps } = data;

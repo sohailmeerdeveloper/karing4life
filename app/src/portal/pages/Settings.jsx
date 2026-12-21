@@ -48,8 +48,11 @@ export default function Settings() {
     await refresh(); toast('Profile saved');
   };
   const savePrefs = async (k, v) => {
+    if (busy === 'prefs') return;
+    setBusy('prefs');
     const next = { ...prefs, guides: profile?.settings?.guides, [k]: v }; setPrefs(next);   // keep the account's tour flags
     const { error } = await supabase.from('profiles').update({ settings: next }).eq('id', me);
+    setBusy('');
     if (error) { setPrefs(prefs); toast.error('Couldn’t save', errText(error)); } else toast('Preferences updated');
   };
   const onAvatar = async (e) => {
@@ -58,7 +61,7 @@ export default function Settings() {
     setBusy('avatar');
     try {
       const url = await uploadAvatar(me, f);
-      await supabase.from('profiles').update({ avatar_url: url }).eq('id', me);
+      await q(supabase.from('profiles').update({ avatar_url: url }).eq('id', me).select('id').single());
       pruneAvatars(me, [url, extra.agency?.logo_url]).catch(() => {});
       await refresh(); toast('Photo updated');
     } catch (err) { toast.error('Upload failed', errText(err)); }
@@ -66,7 +69,10 @@ export default function Settings() {
   };
   const removeAvatar = async () => {
     if (!(await confirm({ title: 'Remove your photo?', body: 'Your initials will show instead.', confirm: 'Remove photo' }))) return;
-    await supabase.from('profiles').update({ avatar_url: null }).eq('id', me); await refresh(); toast('Photo removed');
+    const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', me).select('id').single();
+    if (error) { toast.error('Couldn’t remove photo', errText(error)); return; }
+    pruneAvatars(me, [extra.agency?.logo_url]).catch(() => {});
+    await refresh(); toast('Photo removed');
   };
   const changePw = async (e) => {
     e.preventDefault();
@@ -158,9 +164,9 @@ export default function Settings() {
         </div>
         <div className="stack">
           <Card title="Email notifications" icon="mail">
-            <div className="set-row"><div><strong>New messages</strong><span className="sub">Email me once for each message that stays unread for at least two minutes.</span></div><Switch checked={prefs.email_messages !== false} onChange={(v) => savePrefs('email_messages', v)} /></div>
-            {role === 'caregiver' && <div className="set-row"><div><strong>New posts in my regions</strong><span className="sub">Care requests and jobs where you work</span></div><Switch checked={prefs.email_posts !== false} onChange={(v) => savePrefs('email_posts', v)} /></div>}
-            <div className="set-row"><div><strong>Billing</strong><span className="sub">Receipts, trial reminders, failed payments</span></div><Switch checked={prefs.email_billing !== false} onChange={(v) => savePrefs('email_billing', v)} /></div>
+            <div className="set-row"><div><strong>New messages</strong><span className="sub">Email me once for each message that stays unread for at least two minutes.</span></div><Switch disabled={!!busy} checked={prefs.email_messages !== false} onChange={(v) => savePrefs('email_messages', v)} /></div>
+            {role === 'caregiver' && <div className="set-row"><div><strong>New posts in my regions</strong><span className="sub">Care requests and jobs where you work</span></div><Switch disabled={!!busy} checked={prefs.email_posts !== false} onChange={(v) => savePrefs('email_posts', v)} /></div>}
+            <div className="set-row"><div><strong>Billing</strong><span className="sub">Receipts, trial reminders, failed payments</span></div><Switch disabled={!!busy} checked={prefs.email_billing !== false} onChange={(v) => savePrefs('email_billing', v)} /></div>
           </Card>
           <Card title="Account" icon="settings">
             <div className="set-row"><div><strong>Sign out</strong><span className="sub">On this device</span></div><Btn variant="ghost" icon="logout" onClick={signOut}>Sign out</Btn></div>

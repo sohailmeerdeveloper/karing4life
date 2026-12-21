@@ -5,7 +5,7 @@ import { threadMessages } from '../../lib/chat.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Empty, Field, Modal, PageHead, PIcon, Seg, Skel, fmtDate, timeAgo } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Empty, Field, Modal, PageHead, PIcon, Seg, Skel, fmtDate, timeAgo } from '../ui.jsx';
 import { loadMembers } from '../pages/Messages.jsx';
 import { setUserStatus } from './Users.jsx';
 
@@ -16,7 +16,7 @@ export default function Reports() {
   const [tab, setTab] = useState('open');
   const [resolve, setResolve] = useState(null);
   const [chat, setChat] = useState(null);
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const reps = await q(supabase.from('reports').select('*').eq('status', tab).order('created_at', { ascending: false }).limit(200));
     const postIds = reps.map((r) => r.target_post_id).filter(Boolean);
     const [members, posts] = await Promise.all([
@@ -46,6 +46,7 @@ export default function Reports() {
   };
   const name = (id) => data.members[id]?.agency?.business_name || data.members[id]?.full_name || 'Member';
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Reports" sub="Reports from members about people, posts or conversations. Reporters stay anonymous to the reported member." />

@@ -119,10 +119,10 @@ const ROUTES = {
 
 function RolePortal() {
   const { role } = useParams();
-  const { roles } = useAuth();
+  const { roles, user } = useAuth();
   if (!ROUTES[role] || !roles.includes(role)) return <Navigate to="/portal" replace />;
   return (
-    <PortalProvider role={role}>
+    <PortalProvider key={user.id + role} role={role}>
       <Routes>
         <Route element={<PortalLayout />}>
           {ROUTES[role]}

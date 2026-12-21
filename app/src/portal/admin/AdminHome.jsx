@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom';
 import { supabase, q } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { usePortal } from '../context.jsx';
-import { Avatar, Badge, Btn, Card, PageHead, PIcon, Skel, Stat, money, timeAgo, fmtDate } from '../ui.jsx';
+import { LoadFailure, Avatar, Badge, Btn, Card, PageHead, PIcon, Skel, Stat, money, timeAgo, fmtDate } from '../ui.jsx';
 import { BarChart, LineChart, HBars } from '../charts.jsx';
 import { ROLE_BADGE } from './Users.jsx';
 
 export default function AdminHome() {
   const { base, counts } = usePortal();
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const [stats, users, logs, requests] = await Promise.all([
       q(supabase.rpc('admin_stats')),
       q(supabase.rpc('admin_users', { f: {} })),
@@ -20,6 +20,7 @@ export default function AdminHome() {
   const s = data?.s;
   const usd = (c, short) => (short ? '$' + Math.round(c / 100) : money(c));
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Overview" sub="Everything happening on Karing4Life at a glance." actions={<Btn variant="ghost" icon="refresh" onClick={() => reload()}>Refresh</Btn>} />

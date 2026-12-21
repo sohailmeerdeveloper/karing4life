@@ -6,7 +6,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Btn, Card, Chips, Field, Notice, PageHead, SchedulePicker, Skel, Empty, regionName, fmtDate } from '../ui.jsx';
+import { LoadFailure, Btn, Card, Chips, Field, Notice, PageHead, SchedulePicker, Skel, Empty, regionName, fmtDate } from '../ui.jsx';
 import { cooldownHint, lastFamilyPost, nextFreePost } from './MyPosts.jsx';
 import { postState } from '../PostCard.jsx';
 import { SKILLED, NONSKILLED, RECIPIENTS, DURATIONS } from '../caregiver.jsx';
@@ -27,7 +27,7 @@ export default function PostEditor() {
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const regions = isAgency ? await q(supabase.rpc('access_regions', { uid: me, plan_kind: 'agency' })) : REGIONS.map((r) => r.key);
     const post = id ? await q(supabase.from('posts').select('*').eq('id', id).eq('author_id', me).maybeSingle()) : null;
     // a family can post once every N days: check before they fill the form in
@@ -52,6 +52,7 @@ export default function PostEditor() {
     }
   }, [data, profile, isAgency, role, extra.family]);
 
+  if (loadError) return <LoadFailure retry={reload} />;
   if (loading || !v) return <Skel h={300} n={1} />;
   const isSw = role === 'socialworker';
   if (isSw && !id && !swReady(extra.socialworker)) return (

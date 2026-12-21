@@ -3,12 +3,12 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Badge, Btn, Card, Empty, IconBtn, PageHead, Seg, Skel, TrashBtn, confirm, timeAgo } from '../ui.jsx';
+import { LoadFailure, Badge, Btn, Card, Empty, IconBtn, PageHead, Seg, Skel, TrashBtn, confirm, timeAgo } from '../ui.jsx';
 
 export default function Inbox() {
   const { refreshCounts } = usePortal();
   const [tab, setTab] = useState('new');
-  const { data, loading, reload } = useAsync(() => q(supabase.from('contact_messages').select('*').eq('status', tab).order('created_at', { ascending: false }).limit(300)), [tab]);
+  const { data, loading, error: loadError, reload } = useAsync(() => q(supabase.from('contact_messages').select('*').eq('status', tab).order('created_at', { ascending: false }).limit(300)), [tab]);
   const mark = async (m, status) => {
     const { error } = await supabase.from('contact_messages').update({ status }).eq('id', m.id);
     if (error) { toast.error('Couldn’t update', errText(error)); return; }
@@ -20,6 +20,7 @@ export default function Inbox() {
     if (error) { toast.error('Couldn’t delete', errText(error)); return; }
     toast('Deleted'); reload(true); refreshCounts();
   };
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title="Contact inbox" sub="Messages sent through the website’s contact form. Reply by email, then mark them handled." />

@@ -5,7 +5,7 @@ import { supabase, q, errText } from '../../lib/supabase.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
-import { Btn, Card, PageHead, Notice, Badge, daysLeft, fmtDate, regionName } from '../ui.jsx';
+import { LoadFailure, Btn, Card, PageHead, Notice, Badge, daysLeft, fmtDate, regionName } from '../ui.jsx';
 import RegionPicker from '../RegionPicker.jsx';
 import Checkout from '../Checkout.jsx';
 
@@ -16,7 +16,7 @@ export default function Regions() {
   const isCg = role === 'caregiver';
   const plan = isCg ? 'caregiver' : 'agency';
   const each = isCg ? price('caregiver_region_price', 8.99) : price('agency_region_price', 49.99);
-  const { data: subs, loading } = useAsync(() => q(supabase.from('region_subscriptions').select('*').eq('user_id', me).eq('plan', plan).order('created_at')), [me, plan]);
+  const { data: subs, loading, error: loadError, reload } = useAsync(() => q(supabase.from('region_subscriptions').select('*').eq('user_id', me).eq('plan', plan).order('created_at')), [me, plan]);
   const active = useMemo(() => (subs || []).filter((s) => s.status !== 'canceled'), [subs]);
   const paid = useMemo(() => new Set(active.map((s) => s.region_key)), [active]);
   // courtesy regions (granted by our team) are free: same rule as Billing
@@ -36,13 +36,14 @@ export default function Regions() {
   const saveCg = async () => {
     if (!sel.length) { toast.error('Pick at least one region', 'Families search caregivers by region.'); return; }
     setBusy(true);
-    const { error } = await supabase.from('caregiver_profiles').update({ service_regions: sel }).eq('user_id', me);
-    if (!error && cg?.credential && cg?.care_types?.length) await supabase.from('profiles').update({ onboarded: true }).eq('id', me);
+    let { error } = await supabase.from('caregiver_profiles').update({ service_regions: sel }).eq('user_id', me);
+    if (!error && cg?.credential && cg?.care_types?.length) ({ error } = await supabase.from('profiles').update({ onboarded: true }).eq('id', me).select('id').single());
     setBusy(false);
     if (error) { toast.error('Couldn’t save', errText(error)); return; }
     await refresh(); toast('Regions saved', trialLeft > 0 ? 'Posts in these regions are open during your free trial.' : 'Subscribe to unlock posts in new regions.');
   };
 
+  if (loadError) return <LoadFailure retry={reload} />;
   return (
     <>
       <PageHead title={isCg ? 'Your regions' : 'Regions & plan'}

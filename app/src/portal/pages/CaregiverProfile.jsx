@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth.jsx';
-import { supabase, errText } from '../../lib/supabase.js';
+import { supabase, q, errText } from '../../lib/supabase.js';
 import { toast } from '../../lib/toast.jsx';
 import { usePortal } from '../context.jsx';
 import { Btn, Card, Modal, PageHead, Progress, Seg, Notice, Avail } from '../ui.jsx';
@@ -13,7 +13,7 @@ export async function saveCaregiver(me, v) {
   const { error } = await supabase.from('caregiver_profiles').update(pick(v, FIELDS)).eq('user_id', me);
   if (error) throw error;
   const ready = v.credential && v.care_types?.length && v.service_regions?.length;
-  if (ready) await supabase.from('profiles').update({ onboarded: true }).eq('id', me);
+  if (ready) await q(supabase.from('profiles').update({ onboarded: true }).eq('id', me).select('id').single());
 }
 
 export default function CaregiverProfile() {
