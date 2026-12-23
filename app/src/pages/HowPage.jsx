@@ -214,7 +214,7 @@ export default function HowPage() {
           <div className="split-l reveal">
             <span className="eyebrow">FAQ</span>
             <h2 id="faq-how">Questions, <span className="serif">answered.</span></h2>
-            <p className="muted" style={{ marginTop: '16px' }}>Still unsure? Write to <a href="mailto:info@karing4life.com">info@karing4life.com</a> and a person replies within one business day.</p>
+            <p className="muted" style={{ marginTop: '16px' }}>Still unsure? Write to <a href="mailto:support@karing4life.com">support@karing4life.com</a> and a person replies within one business day.</p>
           </div>
           <div className="split-r faq reveal">
             <details>
