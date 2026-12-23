@@ -13,17 +13,17 @@ const GROUPS = {
   ],
 };
 
-export function SignupCredential() {
+export function SignupCredential({ initialValue = '' }) {
   const dialog = useRef(null);
   const select = useRef(null);
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialValue);
   function choose(label) {
     select.current.value = label;
     select.current.dispatchEvent(new Event('change', { bubbles: true }));
     dialog.current.close();
   }
   return <>
-    <select className="select credential-native" id="gCred" required ref={select}
+    <select className="select credential-native" id="gCred" required ref={select} defaultValue={initialValue}
       onChange={event => setValue(event.target.value)}>
       <CredentialOptions />
     </select>

@@ -128,4 +128,38 @@ test('multi-role marketplace workflows against the schema and migrations', async
   await as('admin');
   await run(`select admin_delete_user('${ids.family}')`);
   assert.equal(await val(`select count(*)::int from posts where author_id='${ids.family}'`),0);
+
+  await t.test('Google requires validated signup details before granting a role', async () => {
+    assert.equal(await val("select to_regprocedure('public.complete_google_signup(text)')"), null);
+    const examples = {
+      family: {region_key:'suffolk', recipient:'Pediatric', duration:'Fill-in', care_types:['companion']},
+      caregiver: {credential:'Companion caregiver', service_regions:['suffolk']},
+      agency: {business_name:'Test Agency'},
+      socialworker: {credential:'LCSW', organization:'Test Org'},
+    };
+    for (const [role, fields] of Object.entries(examples)) {
+      const id = randomUUID();
+      await run(`reset role; reset qa.uid;
+        insert into auth.users values ('${id}','${id}@example.invalid',now(),'{}','{"provider":"google"}');
+        set role authenticated; set qa.uid='${id}'`);
+      const finish = (details, terms=true, type=role) => db.query(
+        'select complete_google_signup($1,$2,$3)', [type, JSON.stringify(details), terms]);
+      const valid = {full_name:'Google Test', ...fields};
+      await assert.rejects(finish(valid,false), /terms/);
+      await assert.rejects(finish({...valid,full_name:'   '}), /full name/);
+      await assert.rejects(finish({full_name:'Test'}), /region|credential|business name/);
+      await assert.rejects(finish(valid,true,'admin'), /account type/);
+      assert.equal(await val('select count(*)::int from profiles where id=auth.uid()'),0);
+      await finish(valid);
+      assert.equal(await val('select roles[1] from profiles where id=auth.uid()'), role);
+      await assert.rejects(finish(valid), /cannot be set up again/);
+      if (role === 'family') {
+        assert.equal(await val('select duration from family_profiles where user_id=auth.uid()'),'Fill-in');
+        await run('update family_profiles set duration=null where user_id=auth.uid()');
+        await assert.rejects(finish({...valid,...examples.agency},true,'agency'), /cannot be set up again/);
+        await finish(valid);
+        assert.equal(await val('select duration from family_profiles where user_id=auth.uid()'),'Fill-in');
+      }
+    }
+  });
 });

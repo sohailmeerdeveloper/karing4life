@@ -19,6 +19,7 @@ signup, errors = [], []
 google = False
 google_signup = None
 completed_roles = []
+legacy = False
 role = 'family'
 pending = False
 reviewed = False
@@ -86,12 +87,21 @@ def serve(route):
                      settings={'guides': {role: True}}, onboarded=True, welcome_sent_at=now)]
     if table == 'complete_google_signup':
         role = req.post_data_json['account_type']
+        body = req.post_data_json
+        assert body['accepted_terms'] is True
+        details = body['details']
+        assert details['full_name'] == 'Local Test'
+        expected = {'family': dict(region_key='suffolk', recipient='Pediatric', duration='Fill-in'),
+                    'agency': dict(business_name='Local Agency'),
+                    'caregiver': dict(credential='PCA (Personal Care Assistant)'),
+                    'socialworker': dict(credential='LCSW')}
+        assert expected[role].items() <= details.items()
         completed_roles.append(role)
         pending = False
     if table == 'caregiver_profiles':
         data = [dict(user_id=uid, credential='Companion / non-skilled', care_types=['rn'], service_regions=['suffolk'])]
     if table == 'family_profiles':
-        data = [dict(user_id=uid, care_types=['rn', 'companion'], recipient='Pediatric', duration='Fill-in')]
+        data = [dict(user_id=uid, care_types=['rn', 'companion'], recipient='Pediatric', duration=None if legacy else 'Fill-in')]
     if table == 'notifications':
         data = [dict(id=uid, kind='korner', title='New comment on your Kommunity Korner post', body='Open the discussion to read and reply.', link='/kommunity?post=' + post, created_at=now)]
     if table == 'kk_posts':
@@ -145,7 +155,7 @@ def fits(page):
 
 
 def run(pw):
-    global role, google, pending, google_signup, fail_table, reviewed, deletion_requested
+    global legacy, role, google, pending, google_signup, fail_table, reviewed, deletion_requested
     browser = pw.chromium.launch()
     if not os.getenv('K4L_PORTALS_ONLY'):
         ctx = setup(browser, 360)
@@ -264,17 +274,54 @@ def run(pw):
             page = ctx.new_page()
             page.goto(origin+'/join?role='+google_signup)
             page.click('.google-btn')
-            page.wait_for_selector('#google-role')
-            assert page.input_value('#google-role') == google_signup
+            page.wait_for_selector('#joinSubmit')
+            assert page.input_value('input[name=role]:checked') == google_signup
+            assert page.locator('#jEmail').is_editable() is False
+            assert page.locator('#jPw, .google-btn').count() == 0
             fits(page)
             if google_signup == 'family':
-                capture(page, 'form.card', 'google')
-            page.click('form button.btn-primary')
-            assert page.locator('form [type=checkbox]:invalid').count() == 1
-            page.check('form [type=checkbox]')
-            page.click('form button.btn-primary')
+                capture(page, '#joinForm', 'google')
+                page.goto(origin+'/portal/family')
+                page.wait_for_selector('input[name=role]')
+                assert page.locator('#joinSubmit').count() == 0
+                page.check('input[value=family]')
+            page.fill('#jName', '  ')
+            page.click('#joinSubmit')
+            page.wait_for_selector('#jName-err')
+            assert page.locator('#jTerms-err').count() == 1
+            assert pending
+            page.fill('#jName', 'Local Test')
+            page.check('#jTerms')
+            if google_signup == 'family':
+                page.wait_for_selector('#fReg-err')
+                page.select_option('#fReg','suffolk')
+                page.select_option('#fRecip','Pediatric')
+                page.select_option('#fDur','Fill-in')
+            elif google_signup == 'agency':
+                page.wait_for_selector('#aBiz-err')
+                page.fill('#aBiz','Local Agency')
+            elif google_signup == 'caregiver':
+                page.wait_for_selector('#gCred-err')
+                page.click('#credential-trigger')
+                page.get_by_role('button', name='PCA (Personal Care Assistant)', exact=True).click()
+            else:
+                page.select_option('#sCred','LCSW')
+            page.click('#joinSubmit')
             page.wait_for_url(origin+'/portal/'+google_signup+'/onboarding')
             ctx.close()
+        legacy = True
+        role = 'family'
+        google_signup = 'agency'
+        ctx = setup(browser)
+        page = ctx.new_page()
+        page.goto(origin+'/join?role=agency')
+        page.click('.google-btn')
+        page.wait_for_selector('#fReg')
+        assert page.input_value('#fReg') == 'suffolk'
+        assert page.input_value('#fRecip') == 'Pediatric'
+        assert page.locator('input[name=role], #aBiz').count() == 0
+        ctx.close()
+        legacy = False
         # An existing family must keep its role, even from a caregiver signup link.
         role = 'family'
         for google_signup, keep in ((None, False), (None, True), ('caregiver', True)):

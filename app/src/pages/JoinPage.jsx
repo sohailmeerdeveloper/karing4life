@@ -34,35 +34,36 @@ const FieldErr = ({ id, errs }) => (errs[id] ? <div className="field-err" id={id
 
 const NEXT = { socialworker: 'Next you’ll upload your degree or license.', family: 'Next you’ll set up your care preferences.', caregiver: 'Next you’ll upload your license or ID for review.', agency: 'Next you’ll complete your company profile.' };
 
-export default function JoinPage() {
+export default function JoinPage({ googleSetup = false, lockedRole }) {
   const settings = useSettings();
   useTitle('Join · Karing4Life');
   const params = useQuery();
-  const [role, setRole] = useState('family');
+  const initialRole = lockedRole || (googleSetup ? params.signup : params.role);
+  const [role, setRole] = useState(Object.hasOwn(NEXT, initialRole) ? initialRole : googleSetup ? '' : 'family');
   const [formKey, setFormKey] = useState(0);
   const formRef = useRef(null);
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const { user, ready } = useAuth();
+  const { user, ready, refresh, signOut, roles, profile, extra } = useAuth();
   // signed-in members already have an account: send them to their portal, keeping a search
   // that came from the home page (/join?role=family&care=…&region=…) as portal search filters
-  const { roles, profile } = useAuth();
+  const saved = lockedRole ? extra[lockedRole] : null;
   useEffect(() => {
-    if (!ready || !user || !profile) return;
+    if (googleSetup || !ready || !user || !profile) return;
     const want = params.role === 'agency' ? 'agency' : params.role === 'family' ? 'family' : null;
     const q = new URLSearchParams(); if (params.care) q.set('care', params.care); if (params.region) q.set('region', params.region);
     navigate(want && roles.includes(want) && q.toString() ? `/portal/${want}/find?${q}` : '/portal', { replace: true });
-  }, [ready, user, profile, roles, params.role, params.care, params.region, navigate]);
-  useEffect(() => { if (Object.hasOwn(NEXT, params.role)) setRole(params.role); setFormKey((k) => k + 1); }, [params.role, params.region, params.care]);
+  }, [googleSetup, ready, user, profile, roles, params.role, params.care, params.region, navigate]);
+  useEffect(() => { if (googleSetup) return; if (Object.hasOwn(NEXT, params.role)) setRole(params.role); setFormKey((k) => k + 1); }, [googleSetup, params.role, params.region, params.care]);
   // Sign-up is closed before launch: every Join link opens the "Launching soon" popup right away (QA R5 F1)
   useEffect(() => {
     if (!PRELAUNCH || !ready || user) return;
     const t = setTimeout(() => openPrelaunch('signup'), 150);
     return () => clearTimeout(t);
   }, [ready, user, params.role]);
-  const regions = (params.region || '').split(',').filter(k => Object.hasOwn(R, k));
-  const region = regions[0] || '';
-  const care = (params.care || '').split(',');
+  const regions = saved?.service_regions || (params.region || '').split(',').filter(k => Object.hasOwn(R, k));
+  const region = (lockedRole && profile.region_key) || regions[0] || '';
+  const care = saved?.care_types || (params.care || '').split(',');
   const copy = getRoleCopy(settings)[role];
   const [errs, setErrs] = useState({});
   useEffect(() => setErrs({}), [formKey, role]);
@@ -92,7 +93,7 @@ export default function JoinPage() {
       return;
     }
     const val = (id) => form.querySelector('#' + id)?.value?.trim() || '';
-    if (PRELAUNCH) { openPrelaunch('signup', val('jEmail')); return; }
+    if (!googleSetup && PRELAUNCH) { openPrelaunch('signup', val('jEmail')); return; }
     const fieldsData = new FormData(form);
     const metadata = { role, full_name: val('jName') };
     if (role === 'family') Object.assign(metadata, {
@@ -102,6 +103,22 @@ export default function JoinPage() {
     if (role === 'caregiver') Object.assign(metadata, { credential: val('gCred'), service_regions: fieldsData.getAll('greg') });
     if (role === 'agency') metadata.business_name = val('aBiz');
     if (role === 'socialworker') Object.assign(metadata, { credential: val('sCred'), organization: val('sOrg') });
+    if (googleSetup) {
+      setBusy(true);
+      try {
+        const { error } = await supabase.rpc('complete_google_signup', {
+          account_type: role, details: metadata, accepted_terms: form.querySelector('#jTerms').checked,
+        });
+        if (error) throw error;
+        await refresh();
+        navigate('/portal/' + role + '/onboarding', { replace: true });
+      } catch (err) {
+        toast.error('Could not finish signup', errText(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const email = val('jEmail'), password = form.querySelector('#jPw').value;
     setBusy(true);
     let cap;
@@ -124,11 +141,12 @@ export default function JoinPage() {
         <div className="section-head" style={{ marginBottom: '32px' }}>
           <div className="sh-main">
             <span className="eyebrow">Join Karing4Life</span>
-            <h1 style={{ fontSize: 'clamp(34px,4vw,48px)' }}>Create your <span className="serif" style={{ color: 'var(--olive)' }}>profile.</span></h1>
-            <p className="lead" style={{ marginTop: '16px' }}>About two minutes. Pick who you are and the form adapts.</p>
+            <h1 style={{ fontSize: 'clamp(34px,4vw,48px)' }}>{googleSetup ? 'Finish your' : 'Create your'} <span className="serif" style={{ color: 'var(--olive)' }}>profile.</span></h1>
+            <p className="lead" style={{ marginTop: '16px' }}>{lockedRole ? 'Complete your details to access your dashboard.' : googleSetup ? 'Choose your account type and complete your details to access your dashboard.' : 'About two minutes. Pick who you are and the form adapts.'}</p>
           </div>
         </div>
-        <fieldset className="role-picker" disabled={busy} style={{ border: '0', padding: '0', margin: '0' }}>
+        {googleSetup && <button className="link-btn" disabled={busy} onClick={signOut}>Sign out of {user.email}</button>}
+        {!lockedRole && <fieldset className="role-picker" disabled={busy} style={{ border: '0', padding: '0', margin: '0' }}>
           <legend className="sr-only">I am joining as</legend>
           <label className="role-opt">
             <input type="radio" name="role" value="family" checked={role === 'family'} onChange={() => setRole('family')} />
@@ -162,27 +180,27 @@ export default function JoinPage() {
               <span className="ro-radio" aria-hidden="true" />
             </span>
           </label>
-        </fieldset>
-        <div className="join-grid">
+        </fieldset>}
+        {role && <div className="join-grid">
           <form className="join-form" id="joinForm" noValidate key={formKey} ref={formRef} onSubmit={onSubmit} onInput={onInput} onChange={onInput}>
             <h2 id="joinTitle">{copy.title}</h2>
             <p className="jf-sub" id="joinSub">{copy.sub}</p>
-            <GoogleButton role={role} />
+            {!googleSetup && <GoogleButton role={role} />}
             <div className="form-grid">
-              <div className="field"><label htmlFor="jName">Full name</label><input className="input" id="jName" autoComplete="name" required /><FieldErr id="jName" errs={errs} /></div>
-              <div className="field"><label htmlFor="jEmail">Email</label><input className="input" id="jEmail" type="email" autoComplete="email" required /><FieldErr id="jEmail" errs={errs} /></div>
-              <div className="field full">
+              <div className="field"><label htmlFor="jName">Full name</label><input className="input" id="jName" defaultValue={googleSetup ? profile.full_name || user.user_metadata?.full_name || user.user_metadata?.name || '' : ''} autoComplete="name" required /><FieldErr id="jName" errs={errs} /></div>
+              <div className="field"><label htmlFor="jEmail">Email</label><input className="input" id="jEmail" readOnly={googleSetup} defaultValue={googleSetup ? user.email : ''} type="email" autoComplete="email" required /><FieldErr id="jEmail" errs={errs} /></div>
+              {!googleSetup && <div className="field full">
                 <label htmlFor="jPw">Password</label>
                 <div className="pw-wrap">
                   <input className="input" id="jPw" type="password" autoComplete="new-password" minLength="8" required />
                   <PwToggle target="jPw" />
                 </div>
                 {errs.jPw ? <FieldErr id="jPw" errs={errs} /> : <div className="hint">At least 8 characters, with letters and numbers.</div>}
-              </div>
+              </div>}
               {role === 'family' && (
               <div className="role-fields active" data-role="family">
                 <div className="fieldset-title">Where care is needed</div>
-                <div className="field full hint">Add your town and private address in your portal after confirming your email.</div>
+                <div className="field full hint">Add your town and private address in your portal after signup.</div>
                 <div className="field full"><label htmlFor="fReg">Region</label><select className="select" id="fReg" required defaultValue={region}><RegionOptions any="Select a region" /></select><FieldErr id="fReg" errs={errs} /></div>
                 <div className="field full signup-care">
                   <span className="label">Care needed</span>
@@ -203,11 +221,11 @@ export default function JoinPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="fRecip">Care recipient</label>
-                  <select className="select" id="fRecip"><option>Adult</option><option>Pediatric</option></select>
+                  <select className="select" id="fRecip" defaultValue={saved?.recipient || 'Adult'}><option>Adult</option><option>Pediatric</option></select>
                 </div>
                 <div className="field">
                   <label htmlFor="fDur">Duration</label>
-                  <select className="select" id="fDur"><option>Long-term</option><option value="Short-term">Short-term (up to a few months)</option><option value="Fill-in">Fill-in (a shift or a few days)</option></select>
+                  <select className="select" id="fDur" defaultValue={saved?.duration || 'Long-term'}><option>Long-term</option><option value="Short-term">Short-term (up to a few months)</option><option value="Fill-in">Fill-in (a shift or a few days)</option></select>
                 </div>
               </div>
               )}
@@ -216,12 +234,12 @@ export default function JoinPage() {
                 <div className="fieldset-title">Your credential</div>
                 <div className="field">
                   <label htmlFor="sCred">Credential</label>
-                  <select className="select" id="sCred" defaultValue="MSW">
+                  <select className="select" id="sCred" defaultValue={saved?.credential || 'MSW'}>
                     <option value="MSW">MSW (Master of Social Work)</option>
                     <option value="LCSW">LCSW (Licensed Clinical Social Worker)</option>
                   </select>
                 </div>
-                <div className="field"><label htmlFor="sOrg">Organization <span className="muted" style={{ fontWeight: '500' }}>(optional)</span></label><input className="input" id="sOrg" autoComplete="organization" maxLength="140" /></div>
+                <div className="field"><label htmlFor="sOrg">Organization <span className="muted" style={{ fontWeight: '500' }}>(optional)</span></label><input className="input" id="sOrg" defaultValue={saved?.organization} autoComplete="organization" maxLength="140" /></div>
                 <div className="field full">
                   <div className="hint"><svg className="i" aria-hidden="true"><use href="#i-file" /></svg>After sign-up you’ll upload a copy of your college degree (MSW) or your license to practice (LCSW). You can post and contact caregivers once it’s uploaded.</div>
                 </div>
@@ -232,10 +250,10 @@ export default function JoinPage() {
                 <div className="fieldset-title">Credentials</div>
                 <div className="field">
                   <label id="credential-label" htmlFor="gCred">Primary credential</label>
-                  <SignupCredential />
+                  <SignupCredential initialValue={saved?.credential} />
                   <FieldErr id="gCred" errs={errs} />
                 </div>
-                <div className="field hint">After confirming your email, add your license details, rate and availability in your profile.</div>
+                <div className="field hint">After signup, add your license details, rate and availability in your profile.</div>
                 <div className="field full">
                   <span className="label" id="gRegLbl">Regions you serve</span>
                   <div className="check-chips" role="group" aria-labelledby="gRegLbl"><RegionChips prefix="g" selected={regions} /></div>
@@ -246,8 +264,8 @@ export default function JoinPage() {
               {role === 'agency' && (
               <div className="role-fields active" data-role="agency">
                 <div className="fieldset-title">Business details</div>
-                <div className="field full"><label htmlFor="aBiz">Business name</label><input className="input" id="aBiz" required autoComplete="organization" /><FieldErr id="aBiz" errs={errs} /></div>
-                <div className="field full hint">After confirming your email, finish your company profile with your business type, contact details, website and EIN. Choose hiring regions in your portal for {money(settings.agency_region_price)} a month per region.</div>
+                <div className="field full"><label htmlFor="aBiz">Business name</label><input className="input" id="aBiz" defaultValue={saved?.business_name} required autoComplete="organization" /><FieldErr id="aBiz" errs={errs} /></div>
+                <div className="field full hint">After signup, finish your company profile with your business type, contact details, website and EIN. Choose hiring regions in your portal for {money(settings.agency_region_price)} a month per region.</div>
               </div>
               )}
               <div className="full" style={{ marginTop: '8px' }}>
@@ -259,8 +277,8 @@ export default function JoinPage() {
               </div>
               {Object.keys(errs).length > 0 && <p className="form-err full" role="alert">{Object.keys(errs).length === 1 ? 'One field needs attention.' : Object.keys(errs).length + ' fields need attention.'} Check the messages above.</p>}
               <div className="full" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', marginTop: '8px' }}>
-                <span className="small muted">Already have an account? <a href="/signin" style={{ fontWeight: '700' }}>Sign in</a></span>
-                <button className="btn btn-accent btn-lg" type="submit" id="joinSubmit" disabled={busy}>{busy ? 'Creating…' : copy.btn}</button>
+                {!googleSetup && <span className="small muted">Already have an account? <a href="/signin" style={{ fontWeight: '700' }}>Sign in</a></span>}
+                <button className="btn btn-accent btn-lg" type="submit" id="joinSubmit" disabled={busy}>{busy ? 'Creating…' : googleSetup ? 'Finish signup' : copy.btn}</button>
               </div>
             </div>
           </form>
@@ -276,7 +294,7 @@ export default function JoinPage() {
               </ul>
             </div>
           </aside>
-        </div>
+        </div>}
       </div>
     </section>
     </>
