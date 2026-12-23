@@ -1,6 +1,6 @@
 # Karing4Life
 
-Website for Karing4Life, connecting New York families with nurses, caregivers and agencies.
+Website for Karing4Life, connecting New York families with nurses, caregivers, and agencies.
 
 ## The site (`app/`)
 React + Vite single-page app with two colour themes (Olive, Forest), each in light and dark.
