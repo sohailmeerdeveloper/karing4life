@@ -85,7 +85,7 @@ export function Header({ onOpenMenu, menuOpen }) {
             <Icon name="pin" />
             <span>Serving all 16 regions of New York State</span>
             <span className="u-sep u-email" aria-hidden="true">·</span>
-            <a className="u-email" href="mailto:info@karing4life.com">info@karing4life.com</a>
+            <a className="u-email" href="mailto:support@karing4life.com">support@karing4life.com</a>
           </div>
           <div className="u-right">
             <span>Always free for families</span>
