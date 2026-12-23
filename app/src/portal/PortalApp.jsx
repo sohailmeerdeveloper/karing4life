@@ -204,7 +204,7 @@ export default function PortalApp() {
       <div className="p-loading" style={{ padding: 24 }}>
         <div className="card" style={{ maxWidth: 440, textAlign: 'center' }}>
           <h2>Account unavailable</h2>
-          <p className="muted" style={{ margin: '8px 0 16px' }}>This account is suspended. If you think this is a mistake, email info@karing4life.com.</p>
+          <p className="muted" style={{ margin: '8px 0 16px' }}>This account is suspended. If you think this is a mistake, email support@karing4life.com.</p>
           <Btn variant="ghost" onClick={signOut}>Sign out</Btn>
         </div>
       </div>
