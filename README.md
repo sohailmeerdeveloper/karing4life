@@ -22,4 +22,5 @@ Checks (need Python + Playwright, against a running dev or preview server):
 Forms currently only show confirmation messages; they are not connected to a backend yet.
 
 ## Legacy
+
 `Karing4Life.html` and `src/` are the earlier single-file version, kept for reference. `assets/` holds the logo files.
