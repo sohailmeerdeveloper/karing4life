@@ -14,7 +14,7 @@ export default function ContactPage() {
     const btn = f.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
     const { error } = await supabase.from('contact_messages').insert({ name: v('cName'), email: v('cEmail').toLowerCase(), role: v('cRole'), subject: v('cSubject'), message: v('cMsg') });
     if (btn) btn.disabled = false;
-    if (error) { toast.error('Message not sent', 'Please check your connection and try again, or email info@karing4life.com.'); return; }
+    if (error) { toast.error('Message not sent', 'Please check your connection and try again, or email support@karing4life.com.'); return; }
     toast('Message sent', 'Thanks! A member of the team will reply within one business day.'); f.reset();
   };
   return (
@@ -37,7 +37,7 @@ export default function ContactPage() {
               <span className="icon-circle lg"><svg className="i i-lg" aria-hidden="true"><use href="#i-mail" /></svg></span>
               <div>
                 <span>Email us</span>
-                <a href="mailto:info@karing4life.com">info@karing4life.com</a>
+                <a href="mailto:support@karing4life.com">support@karing4life.com</a>
                 <span>
                   <svg className="i i-sm" aria-hidden="true" style={{ display: 'inline', verticalAlign: '-3px' }}><use href="#i-clock" /></svg>
                    Reply within one business day
@@ -93,7 +93,7 @@ export default function ContactPage() {
           <div className="split-l reveal">
             <span className="eyebrow">Write to us</span>
             <h2 id="ct-form">Send a <span className="serif">message.</span></h2>
-            <p className="muted" style={{ marginTop: '16px' }}>Prefer email? Use <a href="mailto:info@karing4life.com">info@karing4life.com</a>. Either way, a person reads it.</p>
+            <p className="muted" style={{ marginTop: '16px' }}>Prefer email? Use <a href="mailto:support@karing4life.com">support@karing4life.com</a>. Either way, a person reads it.</p>
             <div className="points" style={{ marginTop: '32px' }}>
               <div className="point">
                 <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-user-plus" /></svg></span>
