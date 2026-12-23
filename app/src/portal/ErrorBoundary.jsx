@@ -11,7 +11,7 @@ export default class ErrorBoundary extends Component {
     return (
       <div className="card" data-crash="1" style={{ maxWidth: 520, margin: '40px auto', textAlign: 'center' }}>
         <h2>Something went wrong on this page</h2>
-        <p className="muted" style={{ margin: '8px 0 16px' }}>Please refresh. If it keeps happening, email info@karing4life.com.</p>
+        <p className="muted" style={{ margin: '8px 0 16px' }}>Please refresh. If it keeps happening, email support@karing4life.com.</p>
         <button className="pb pb-primary" onClick={() => window.location.reload()}>Refresh page</button>
       </div>
     );
