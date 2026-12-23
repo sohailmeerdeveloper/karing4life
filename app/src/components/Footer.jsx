@@ -58,7 +58,7 @@ export function Footer() {
           <div className="footer-signup">
             <div className="fs-text">
               <span className="icon-circle"><svg className="i" aria-hidden="true"><use href="#i-mail" /></svg></span>
-              <div><strong>Questions? Talk to a person.</strong><span>info@karing4life.com · reply within one business day</span></div>
+              <div><strong>Questions? Talk to a person.</strong><span>support@karing4life.com · reply within one business day</span></div>
             </div>
             <form id="footerForm" noValidate onSubmit={onSubmit}>
               <label className="sr-only" htmlFor="ftEmail">Email for updates</label>
@@ -72,7 +72,7 @@ export function Footer() {
         <div className="container">
           <div className="fb-row">
             <span>© 2026 Karing4Life. All rights reserved.</span>
-            <div className="fb-links"><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a><a href="/refunds">Refund Policy</a><a href="mailto:info@karing4life.com">info@karing4life.com</a></div>
+            <div className="fb-links"><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a><a href="/refunds">Refund Policy</a><a href="mailto:support@karing4life.com">support@karing4life.com</a></div>
           </div>
         </div>
       </div>
