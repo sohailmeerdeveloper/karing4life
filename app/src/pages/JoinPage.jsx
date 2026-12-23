@@ -111,7 +111,7 @@ export default function JoinPage() {
       options: { ...cap, emailRedirectTo: window.location.origin + '/portal', data: metadata },
     });
     setBusy(false);
-    if (error) { toast.error('Couldn’t create your account', /database error (saving|creating) new user/i.test(error.message) ? 'If your account was recently deleted, you must wait seven days from deletion before registering again. Check your deletion email for the date or contact info@karing4life.com.' : errText(error)); return; }
+    if (error) { toast.error('Couldn’t create your account', /database error (saving|creating) new user/i.test(error.message) ? 'If your account was recently deleted, you must wait seven days from deletion before registering again. Check your deletion email for the date or contact support@karing4life.com.' : errText(error)); return; }
     if (data.session) { toast('Account created', NEXT[role]); navigate('/portal/' + role + '/onboarding'); }
     else toast('Check your email', 'If this is a new account, follow the confirmation link. Already registered? Sign in or reset your password.', 'confirmation');
     form.reset();
