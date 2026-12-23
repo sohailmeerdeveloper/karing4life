@@ -5,7 +5,7 @@
 export const PRELAUNCH = false;
 // Show the email signup popup to new visitors while test account registration stays open.
 export const SHOW_WAITLIST_POPUP = true;
-export const SUPPORT_EMAIL = 'info@karing4life.com';
+export const SUPPORT_EMAIL = 'support@karing4life.com';
 
 /* Cloudflare Turnstile site key (public). Empty = no bot check. See src/lib/captcha.js. */
 export const TURNSTILE_SITE_KEY = '0x4AAAAAAGtsxYo_L21IyF_L';
